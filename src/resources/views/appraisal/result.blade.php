@@ -1,14 +1,19 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Appraisal Result')
 @section('page_header', 'Buyback Appraisal Result')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('full')
-<div class="buyback-manager-wrapper">
+@section('bb-page-class', 'appraisal-result-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-calculator', 'label' => 'Appraisal Result'])
+@endsection
+
+@section('bb-body')
 <div class="row">
     <div class="col-md-8">
         <div class="card card-dark">
@@ -304,7 +309,6 @@
         </div>
         @endif
     </div>
-</div>
 </div>
 @endsection
 

@@ -1,11 +1,11 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Settings')
 @section('page_header', 'Buyback Settings')
 
 @push('head')
     @include("buyback-manager::settings._settings_styles")
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
     <style>
         /* Inner settings sidebar, the same as Mining Manager's and
            Structure Manager's. Scoped to
@@ -89,8 +89,13 @@
     </style>
 @endpush
 
-@section('content')
-<div class="buyback-manager-wrapper bb-settings-page">
+@section('bb-page-class', 'settings-page bb-settings-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-cogs', 'label' => 'Settings'])
+@endsection
+
+@section('bb-body')
 
     <div class="settings-wrapper">
 
@@ -309,6 +314,14 @@
                         </table>
                     </div>
                 </div>
+
+                {{-- Set out here, not in the add form below: the edit window lists the
+                     same markets, and a manager who is not an admin never gets that form. --}}
+                @php
+                    $hubMarkets = collect($mcMarkets ?? [])->where('type', 'hub')->values();
+                    $citadelMarkets = collect($mcMarkets ?? [])->where('type', 'citadel')->values();
+                    $mcMarketNotes = collect($mcMarkets ?? [])->filter(fn ($m) => ! empty($m['note']))->values();
+                @endphp
 
                 {{-- Add new corporation: an admin's, since only an admin names who runs it --}}
                 @if($managesEveryCorporation)
@@ -641,11 +654,6 @@
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="manager_core_market">MC Market</label>
-                                            @php
-                                                $hubMarkets = collect($mcMarkets ?? [])->where('type', 'hub')->values();
-                                                $citadelMarkets = collect($mcMarkets ?? [])->where('type', 'citadel')->values();
-                                                $mcMarketNotes = collect($mcMarkets ?? [])->filter(fn ($m) => ! empty($m['note']))->values();
-                                            @endphp
                                             <select name="manager_core_market" id="manager_core_market" class="form-control">
                                                 @if(empty($mcMarkets))
                                                     <option value="jita">Jita (default; MC not installed or no markets configured)</option>
@@ -890,7 +898,9 @@
 
         </div>{{-- /.settings-content --}}
     </div>{{-- /.settings-wrapper --}}
-</div>{{-- /.buyback-manager-wrapper --}}
+@endsection
+
+@section('bb-after')
 
 {{-- ============================================================
      EDIT MODAL (stays outside the tab structure: Bootstrap modal)
@@ -1271,6 +1281,7 @@
 
 {{-- Discord role-picker modal + JS (used by the inline webhooks panel) --}}
 @include('buyback-manager::settings._role_picker')
+@include('buyback-manager::settings._member_picker')
 @endsection
 
 @push('javascript')
@@ -1515,11 +1526,19 @@
                 manager_core_provider: $form.find('[name=manager_core_provider]').val() || '',
             };
 
+            // A note is a provider that answered without a price: reachable, so not a failure.
+            const looks = {
+                ok: ['badge-success', 'fa-check'],
+                note: ['badge-info', 'fa-info-circle'],
+                fail: ['badge-danger', 'fa-times'],
+            };
+
             // Provider errors are shown as text, never as markup.
-            function show(ok, message) {
+            function show(status, message) {
+                const look = looks[status] || looks.fail;
                 // A badge does not wrap by default, and a provider's error can be long.
-                const $label = $('<span class="badge" style="white-space: normal; text-align: left;"></span>').addClass(ok ? 'badge-success' : 'badge-danger');
-                $label.append($('<i class="fa"></i>').addClass(ok ? 'fa-check' : 'fa-times')).append(' ').append(document.createTextNode(message));
+                const $label = $('<span class="badge" style="white-space: normal; text-align: left;"></span>').addClass(look[0]);
+                $label.append($('<i class="fa"></i>').addClass(look[1])).append(' ').append(document.createTextNode(message));
                 $result.empty().append($label);
             }
 
@@ -1528,10 +1547,11 @@
 
             $.post(testProviderUrl, payload)
                 .done(function(response) {
-                    show(!!response.success, response.message || (response.success ? 'Connection OK' : 'Test failed'));
+                    const status = response.status || (response.success ? 'ok' : 'fail');
+                    show(status, response.message || (response.success ? 'Connection OK' : 'Test failed'));
                 })
                 .fail(function(xhr) {
-                    show(false, (xhr.responseJSON && xhr.responseJSON.message) || 'Test request failed');
+                    show('fail', (xhr.responseJSON && xhr.responseJSON.message) || 'Test request failed');
                 })
                 .always(function() {
                     $btn.prop('disabled', false);

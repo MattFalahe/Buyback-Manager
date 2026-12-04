@@ -3,6 +3,7 @@
 namespace BuybackManager\Services\Ecosystem;
 
 use BuybackManager\Integrations\ManagerCoreIntegration;
+use BuybackManager\Services\DiscordMemberResolver;
 use BuybackManager\Services\DiscordRoleResolver;
 
 /**
@@ -38,7 +39,9 @@ final class PluginStatus
      * Features that need another plugin. A group is met by any one plugin in
      * it. HR Manager hears of buybacks only through Manager Core, so that
      * feature needs both. Warlof's older Discord connector also feeds the
-     * role picker, so it counts without being listed.
+     * role picker, so it counts without being listed. Only SeAT Connector
+     * knows whose Discord account is whose, so seller pings and the member
+     * picker need it alone.
      */
     public const FEATURES = [
         'mc-pricing' => [['role' => self::OPTIONAL, 'any' => ['manager-core']]],
@@ -47,6 +50,8 @@ final class PluginStatus
             ['role' => self::OPTIONAL, 'any' => ['hr-manager']],
         ],
         'role-names' => [['role' => self::OPTIONAL, 'any' => ['seat-broadcast', 'seat-connector', 'warlof-discord']]],
+        'seller-pings' => [['role' => self::OPTIONAL, 'any' => ['seat-connector']]],
+        'member-names' => [['role' => self::OPTIONAL, 'any' => ['seat-connector']]],
     ];
 
     private const UNLISTED_NAMES = ['warlof-discord' => 'Warlof Discord'];
@@ -82,13 +87,16 @@ final class PluginStatus
     public static function detect(): array
     {
         // The role picker finds its sources by their tables, so these do too.
+        // SeAT Connector is also found by the linked accounts the seller
+        // pings and the member picker read.
         $providers = DiscordRoleResolver::detectAvailableProviders();
 
         return [
             'manager-core' => ManagerCoreIntegration::isAvailable(),
             'hr-manager' => class_exists('HrManager\HrManagerServiceProvider'),
             'seat-broadcast' => in_array(DiscordRoleResolver::PROVIDER_DISCORD_ROLES_TABLE, $providers, true),
-            'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true),
+            'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true)
+                || DiscordMemberResolver::isAvailable(),
             'warlof-discord' => in_array(DiscordRoleResolver::PROVIDER_WARLOF_DISCORD, $providers, true),
         ];
     }

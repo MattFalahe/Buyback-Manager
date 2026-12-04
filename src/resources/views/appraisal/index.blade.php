@@ -4,7 +4,7 @@
 @section('page_header', 'Buyback Appraisal')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
     <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/public.css') }}?v=14">
     <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/hamsters.css') }}?v=4">
     @if($setting)
@@ -19,7 +19,7 @@
 @endpush
 
 @section('full')
-<div class="buyback-manager-wrapper">
+<div class="buyback-manager-wrapper appraisal-page">
 @if(! $setting)
     <div class="card card-dark">
         <div class="card-body text-muted">No buyback programme is open right now.</div>

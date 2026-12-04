@@ -1,22 +1,31 @@
 <?php
 
 return [
-    // No permission on the root: Appraisal and My Appraisals need only a
-    // login, and SeAT hides a root's entries along with it.
+    // Every page needs one of the three permissions, so the root asks for any
+    // of them and the menu stays out of sight for an account with none.
     'buyback-manager' => [
         'name' => 'Buyback Manager',
         'icon' => 'fas fa-exchange-alt',
         'route_segment' => 'buyback-manager',
+        'permission' => ['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'],
         'entries' => [
             [
                 'name' => 'Appraisal',
                 'icon' => 'fas fa-calculator',
                 'route' => 'buyback.appraisal.index',
+                'permission' => ['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'],
             ],
             [
                 'name' => 'My Appraisals',
                 'icon' => 'fas fa-tag',
                 'route' => 'buyback-manager.appraisals.index',
+                'permission' => ['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'],
+            ],
+            [
+                'name' => 'My Buybacks',
+                'icon' => 'fas fa-hand-holding-usd',
+                'route' => 'buyback-manager.my-buybacks.index',
+                'permission' => ['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'],
             ],
             [
                 'name' => 'Contracts',

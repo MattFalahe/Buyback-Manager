@@ -9,6 +9,7 @@ use BuybackManager\Http\Controllers\Traits\ScopesCorporationAccess;
 use BuybackManager\Http\Controllers\WebhookController;
 use BuybackManager\Http\Middleware\ManagesProgrammes;
 use BuybackManager\Http\Middleware\SeesProgrammes;
+use BuybackManager\Http\Middleware\UsesBuyback;
 use BuybackManager\Models\BuybackLocationRule;
 use BuybackManager\Models\BuybackPriceStatus;
 use BuybackManager\Models\BuybackPricingRule;
@@ -443,19 +444,38 @@ class CorporationAccessTest extends TestCase
         $this->assertSame(1, BuybackLocationRule::count());
     }
 
-    public function test_settings_open_for_settings_or_admin_and_reports_for_any_of_the_three(): void
+    public function test_settings_open_for_settings_or_admin_and_member_pages_for_any_of_the_three(): void
     {
         $settings = new ManagesProgrammes();
-        $reports = new SeesProgrammes();
+        $member = new UsesBuyback();
         $next = fn () => 'opened';
 
         $this->assertSame('opened', $settings->handle($this->request(1, 'buyback-manager.settings'), $next));
         $this->assertSame('opened', $settings->handle($this->request(1, 'buyback-manager.admin'), $next));
         $this->assertDenied(fn () => $settings->handle($this->request(1, 'buyback-manager.view'), $next), 'settings with view alone');
 
+        // Appraisal, My Appraisals, My Buybacks and Help.
         foreach (['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'] as $permission) {
-            $this->assertSame('opened', $reports->handle($this->request(1, $permission), $next), $permission);
+            $this->assertSame('opened', $member->handle($this->request(1, $permission), $next), $permission);
         }
-        $this->assertDenied(fn () => $reports->handle($this->request(1), $next), 'reports with no permission');
+        $this->assertDenied(fn () => $member->handle($this->request(1), $next), 'appraising with no permission');
+    }
+
+    public function test_programme_pages_open_for_whoever_is_named_and_send_a_line_member_to_their_own(): void
+    {
+        $this->nameOn($this->main, BuybackProgrammeAccess::VIEWER, BuybackProgrammeAccess::ROLE, self::DIRECTORS_ROLE);
+        $this->nameOn($this->alt, BuybackProgrammeAccess::MANAGER, BuybackProgrammeAccess::USER, self::OWNER);
+        $next = fn () => 'opened';
+        $reports = fn () => new SeesProgrammes();
+
+        $this->assertSame('opened', $reports()->handle($this->request(self::DIRECTOR, 'buyback-manager.view'), $next), 'a named viewer');
+        $this->assertSame('opened', $reports()->handle($this->request(self::OWNER, 'buyback-manager.settings'), $next), 'a named manager');
+        $this->assertSame('opened', $reports()->handle($this->admin(), $next), 'an admin, named or not');
+
+        $lineMember = $reports()->handle($this->request(self::TEAM, 'buyback-manager.view'), $next);
+        $this->assertNotSame('opened', $lineMember, 'view alone, named nowhere, is sent to My Buybacks');
+        $this->assertNotSame('opened', $reports()->handle($this->request(self::DIRECTOR, 'buyback-manager.settings'), $next), 'named a viewer, holding settings but not view');
+
+        $this->assertDenied(fn () => $reports()->handle($this->request(self::DIRECTOR), $next), 'no permission at all');
     }
 }

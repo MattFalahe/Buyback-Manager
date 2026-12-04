@@ -1,14 +1,19 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Statistics')
 @section('page_header', 'Buyback Statistics')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
-    <div class="buyback-manager-wrapper">
+@section('bb-page-class', 'statistics-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-chart-line', 'label' => 'Statistics'])
+@endsection
+
+@section('bb-body')
         <!-- Filter Box -->
         <div class="card card-dark">
             <div class="card-body">
@@ -168,7 +173,6 @@
                 </div>
             </div>
         </div>
-    </div>
 @endsection
 
 @push('javascript')

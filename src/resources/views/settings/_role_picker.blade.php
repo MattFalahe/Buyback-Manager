@@ -156,7 +156,12 @@
         // a number into one.
         const mentionFormat = $(this).attr('data-mention-format') || ('<@&' + $(this).attr('data-role-id') + '>');
         if (activeRoleTarget) {
-            activeRoleTarget.val(mentionFormat).trigger('blur');
+            // A member already in the field stays; the role takes the place
+            // of any other role.
+            const members = String(activeRoleTarget.val() || '').split(/\s+/).filter(function (t) {
+                return /^<@!?\d+>$/.test(t);
+            });
+            activeRoleTarget.val([mentionFormat].concat(members).join(' ')).trigger('blur');
         }
         $('#rolePickerModal').modal('hide');
     });

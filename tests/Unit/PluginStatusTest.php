@@ -83,14 +83,27 @@ class PluginStatusTest extends TestCase
 
     public function test_a_missing_discord_plugin_whose_job_another_already_does_is_grey(): void
     {
-        foreach (['seat-broadcast', 'warlof-discord'] as $key) {
-            $status = PluginStatus::resolve([$key => true] + self::NONE);
-            $this->assertSame(['Not installed/secondary'], self::labels($status['plugins']['seat-connector']['badges']), $key);
-        }
-
         $connector = PluginStatus::resolve(['seat-connector' => true] + self::NONE);
         $this->assertSame(['Not installed/secondary'], self::labels($connector['plugins']['seat-broadcast']['badges']));
         $this->assertSame(['Installed/success'], self::labels($connector['plugins']['seat-connector']['badges']));
+
+        // The others list roles too, but only SeAT Connector knows whose
+        // Discord account is whose.
+        foreach (['seat-broadcast', 'warlof-discord'] as $key) {
+            $status = PluginStatus::resolve([$key => true] + self::NONE);
+            $this->assertSame(['Not installed/warning'], self::labels($status['plugins']['seat-connector']['badges']), $key);
+        }
+    }
+
+    public function test_seller_pings_and_the_member_picker_follow_seat_connector_alone(): void
+    {
+        foreach (['seller-pings', 'member-names'] as $feature) {
+            $broadcastOnly = PluginStatus::resolve(['seat-broadcast' => true] + self::NONE)['features'][$feature];
+            $this->assertSame(['yellow', 'Plugin not installed', 'SeAT Connector'], [$broadcastOnly['state'], $broadcastOnly['banner'], $broadcastOnly['needs']], $feature);
+
+            $connector = PluginStatus::resolve(['seat-connector' => true] + self::NONE)['features'][$feature];
+            $this->assertSame(['on', 'SeAT Connector'], [$connector['state'], $connector['using']], $feature);
+        }
     }
 
     public function test_warlof_is_found_but_not_listed(): void
@@ -138,6 +151,12 @@ class PluginStatusTest extends TestCase
         $this->assertTrue($found['seat-broadcast']);
         $this->assertFalse($found['seat-connector']);
         $this->assertTrue($found['warlof-discord']);
+
+        // SeAT Connector's linked accounts are what the seller pings read.
+        Schema::create('seat_connector_users', function (Blueprint $t) {
+            $t->id();
+        });
+        $this->assertTrue(PluginStatus::detect()['seat-connector']);
     }
 
     public function test_manager_core_older_than_1_2_0_is_not_one_buyback_works_with(): void

@@ -9,6 +9,9 @@
    Used by every Buyback Manager page. Each page wraps its
    content in .buyback-manager-wrapper, and most rules are
    scoped to it so SeAT's own CSS does not override them.
+   Pages built on layouts.page also carry
+   .buyback-manager-dashboard (the dark shell with the page's
+   tab) and a class of their own, such as .statistics-page.
    ============================================ */
 
 /* ============================================
@@ -788,6 +791,48 @@
     border-radius: var(--bb-radius-md);
     padding: 1rem;
     margin-bottom: 1rem;
+}
+
+/* The summary tiles at the top of My Buybacks and Statistics: an icon,
+   the figure, and what it counts, stacked. */
+.buyback-manager-wrapper .stats-box {
+    background: linear-gradient(135deg, var(--bb-dark-card) 0%, var(--bb-dark-bg) 100%);
+    border: 1px solid var(--bb-border);
+    border-radius: var(--bb-radius-lg);
+    padding: 18px 16px;
+    margin-bottom: var(--bb-spacing-lg);
+    text-align: center;
+    transition: border-color var(--bb-transition-normal) ease, transform var(--bb-transition-normal) ease, box-shadow var(--bb-transition-normal) ease;
+}
+
+.buyback-manager-wrapper .stats-box:hover {
+    border-color: rgba(102, 126, 234, 0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.buyback-manager-wrapper .stats-box .stats-icon {
+    display: block;
+    font-size: 1.6rem;
+    margin-bottom: 8px;
+    color: var(--bb-primary-start);
+}
+
+.buyback-manager-wrapper .stats-box .stats-number {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--bb-text-white);
+    overflow-wrap: anywhere;
+}
+
+.buyback-manager-wrapper .stats-box .stats-label {
+    margin-top: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--bb-text-muted);
 }
 
 /* ============================================
@@ -2867,7 +2912,7 @@ div.buyback-manager-wrapper div.tab-pane {
     color: var(--bb-text-muted) !important;
 }
 
-.buyback-manager-wrapper .bb-contract-page .warning-box {
+.buyback-manager-wrapper.bb-contract-page .warning-box {
     margin: 0 0 var(--bb-spacing-lg);
 }
 

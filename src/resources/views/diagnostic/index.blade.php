@@ -4,7 +4,7 @@
 @section('page_header', 'Buyback Manager - Diagnostics')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+<link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 <style>
     /* Diagnostic page: bespoke chrome, scoped to
        .buyback-manager-wrapper.diagnostic-page so it never leaks. The

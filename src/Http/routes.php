@@ -11,17 +11,21 @@ use BuybackManager\Http\Controllers\BuybackPublicController;
 use BuybackManager\Http\Controllers\LocationController;
 use BuybackManager\Http\Controllers\ProgrammeAccessController;
 use BuybackManager\Http\Controllers\AnalyticsController;
+use BuybackManager\Http\Controllers\MyBuybacksController;
 use BuybackManager\Http\Middleware\ManagesProgrammes;
 use BuybackManager\Http\Middleware\SeesProgrammes;
+use BuybackManager\Http\Middleware\UsesBuyback;
 
 Route::group([
     'prefix' => 'buyback-manager',
     'middleware' => ['web', 'auth', 'locale'],
 ], function () {
 
-    // Appraisal: any authenticated SeAT user may appraise against any enabled corp.
-    // Throttle the POST endpoint to keep users from hammering Manager Core's pricing service.
+    // Appraisal: anyone holding a Buyback Manager permission may appraise
+    // against any enabled corp. Throttle the POST endpoint to keep users from
+    // hammering Manager Core's pricing service.
     Route::group([
+        'middleware' => UsesBuyback::class,
         'prefix' => 'appraisal',
         'as' => 'buyback.appraisal.',
     ], function () {
@@ -43,14 +47,24 @@ Route::group([
     // Appraisal history for the signed-in user. Guests keep their key via
     // the public appraisal URL instead; there is nothing to log in for.
     Route::group([
+        'middleware' => UsesBuyback::class,
         'prefix' => 'appraisals',
         'as' => 'buyback-manager.appraisals.',
     ], function () {
         Route::get('/', [AppraisalController::class, 'mine'])->name('index');
     });
 
-    // Contracts, Statistics, Analytics and Help: view, settings or admin.
-    // Which programmes each one shows is the controllers' call.
+    // What the signed-in member sold, from every character on their account.
+    Route::group([
+        'middleware' => UsesBuyback::class,
+        'prefix' => 'my-buybacks',
+        'as' => 'buyback-manager.my-buybacks.',
+    ], function () {
+        Route::get('/', [MyBuybacksController::class, 'index'])->name('index');
+    });
+
+    // Contracts, Statistics and Analytics: view, settings or admin, and named
+    // on a programme. Which programmes each one shows is the controllers' call.
     Route::group([
         'middleware' => SeesProgrammes::class,
         'prefix' => 'contracts',
@@ -85,7 +99,7 @@ Route::group([
     });
 
     Route::get('/help', [HelpController::class, 'index'])
-        ->middleware(SeesProgrammes::class)
+        ->middleware(UsesBuyback::class)
         ->name('buyback-manager.help');
 
     // Settings: buyback-manager.settings for the programmes an admin named
@@ -141,6 +155,7 @@ Route::group([
             Route::post('/{id}/test', [WebhookController::class, 'testFire'])->name('test');
             // JSON endpoint backing the role-picker modal
             Route::get('/roles', [WebhookController::class, 'listRoles'])->name('roles');
+            Route::get('/members', [WebhookController::class, 'listMembers'])->name('members');
         });
     });
 

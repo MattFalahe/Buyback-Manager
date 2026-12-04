@@ -4,11 +4,96 @@
 @section('page_header', 'Help & Documentation')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
+    {{-- Kept with the page rather than in the stylesheet, which browsers and
+         proxies hold on to for hours after an update. --}}
+    <style>
+        /* What the latest update changed, under What's New. Indigo rather than
+           green so the two read as separate blocks, and opaque so the light
+           text stays readable on a light SeAT theme. */
+        .buyback-manager-wrapper .recent-changes-box {
+            background: linear-gradient(135deg, #2f3456 0%, #35304f 100%);
+            border-left: 4px solid #667eea;
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin: 20px 0;
+            color: #d1d5db !important;
+        }
+        .buyback-manager-wrapper .recent-changes-box h4 {
+            color: #8b9cf7 !important;
+            margin-top: 0;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            row-gap: 8px;
+        }
+        .buyback-manager-wrapper .recent-changes-box h4 i {
+            color: #8b9cf7 !important;
+        }
+        .buyback-manager-wrapper .recent-changes-box h4 .recent-changes-tag {
+            font-size: 0.6em;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            color: #c7d2fe !important;
+            background: rgba(102, 126, 234, 0.22);
+            border: 1px solid rgba(139, 156, 247, 0.4);
+            border-radius: 20px;
+            padding: 3px 12px;
+            white-space: normal;
+        }
+        .buyback-manager-wrapper .recent-changes-box h5 {
+            color: #8b9cf7 !important;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin: 18px 0 6px;
+        }
+        .buyback-manager-wrapper .recent-changes-box h5:first-of-type {
+            margin-top: 6px;
+        }
+        .buyback-manager-wrapper .recent-changes-box p,
+        .buyback-manager-wrapper .recent-changes-box li {
+            color: #d1d5db !important;
+        }
+        .buyback-manager-wrapper .recent-changes-box ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+        .buyback-manager-wrapper .recent-changes-box li {
+            margin-bottom: 8px;
+        }
+        .buyback-manager-wrapper .recent-changes-box li:last-child {
+            margin-bottom: 0;
+        }
+        .buyback-manager-wrapper .recent-changes-box strong {
+            color: #e2e8f0 !important;
+        }
+        .buyback-manager-wrapper .recent-changes-box a {
+            color: #a5b4fc !important;
+        }
+        .buyback-manager-wrapper .bb-new-badge {
+            display: inline-block;
+            margin-left: 8px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: #fff !important;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+    </style>
 @endpush
 
 @section('full')
-<div class="buyback-manager-wrapper">
+<div class="buyback-manager-wrapper help-page">
     <div class="help-wrapper">
 
         {{-- Sidebar navigation --}}
@@ -179,6 +264,91 @@
                     </ul>
                 </div>
 
+                {{-- What the latest update of v1 changed that you can see on screen.
+                     Earlier updates of v1 fold away inside it, until the next What's
+                     New is written. --}}
+                <div class="recent-changes-box">
+                    <h4>
+                        <span><i class="fas fa-history"></i> In this update (1.0.1)</span>
+                        <span class="recent-changes-tag">Seller Pings and Permissions</span>
+                    </h4>
+                    <p>
+                        The changes in this release you will notice without going looking.
+                        <a href="https://github.com/MattFalahe/Buyback-Manager/blob/main/CHANGELOG.md" target="_blank" rel="noopener">The changelog</a>
+                        has the complete record.
+                    </p>
+                    <h5>Discord</h5>
+                    <ul>
+                        <li>
+                            <strong>Ping the seller.</strong> <span class="bb-new-badge">New</span>
+                            With SeAT Connector installed, a webhook can mention whoever made the contract, beside
+                            its role, on the categories you tick. Only a contract from a member's main pings them; one
+                            from an alt or from someone not in SeAT posts as before, without the ping.
+                            See <a href="#notifications" data-goto="notifications">Discord Notifications</a>.
+                        </li>
+                        <li>
+                            <strong>Pick a member.</strong> <span class="bb-new-badge">New</span>
+                            A webhook's mention holds a role, one member, or one of each. Pick a member from the
+                            accounts SeAT Connector has linked to Discord, listed by main character.
+                        </li>
+                        <li>
+                            <strong>Leave details out.</strong> <span class="bb-new-badge">New</span>
+                            Each webhook can leave prices, review flags, the seller's character, or the key, market
+                            and send-to out of its posts, for a channel more people read.
+                        </li>
+                        <li>
+                            <strong>Edit a webhook.</strong> <span class="bb-new-badge">New</span>
+                            Change a webhook in place instead of deleting it and adding it again. Leave the URL blank
+                            and the saved one stays.
+                        </li>
+                    </ul>
+                    <h5>Members and permissions</h5>
+                    <ul>
+                        <li>
+                            <strong>My Buybacks.</strong> <span class="bb-new-badge">New</span>
+                            A member's own sales, from every character on their account: what they sold, what they
+                            were paid, what is still waiting, and month by month.
+                            See <a href="#members" data-goto="members">Members</a>.
+                        </li>
+                        <li>
+                            <strong>Appraisal needs the View permission.</strong> Appraisal, My Appraisals, My Buybacks
+                            and this Help need one of Buyback Manager's three permissions, so give your members a role
+                            with <code>view</code>. The public page still needs no account.
+                            See <a href="#permissions" data-goto="permissions">Permissions</a>.
+                        </li>
+                        <li>
+                            <strong>Settings opens for managers again.</strong> A manager who is not an admin got an
+                            error on Settings while Manager Core had markets set up.
+                        </li>
+                        <li>
+                            <strong>Test Connection trusts a working Manager Core.</strong> It no longer says Manager
+                            Core failed when Manager Core simply held no Tritanium price. It also reads the items Buyback
+                            has Manager Core keep, and a provider that answers without a price shows a note.
+                            See <a href="#pricing" data-goto="pricing">Pricing</a>.
+                        </li>
+                    </ul>
+                    <h5>Pages</h5>
+                    <ul>
+                        <li>
+                            <strong>The same page look as the other plugins.</strong> The pages sit in a dark body
+                            with a tab naming them, except Appraisal, Help and Diagnostic, which keep their own layout. The summary tiles on
+                            My Buybacks and Statistics are boxed, and every page has a class of its own for your
+                            custom CSS.
+                            See <a href="#custom-styling" data-goto="custom-styling">Custom Styling</a>.
+                        </li>
+                    </ul>
+                    <h5>Manager Core</h5>
+                    <ul>
+                        <li>
+                            <strong>Listed in Manager Core's Diagnostics.</strong>
+                            From Manager Core 1.2.1, Buyback Manager tells it which build is running, so its Diagnostics
+                            lists Buyback Manager and its Watchdog says so if Buyback Manager stops loading. Without
+                            Manager Core, or with an older one, nothing changes.
+                            See <a href="#plugins" data-goto="plugins">Plugins &amp; Ecosystem</a>.
+                        </li>
+                    </ul>
+                </div>
+
                 {{-- What is Buyback Manager --}}
                 <div class="help-card">
                     <h3><i class="fas fa-exchange-alt"></i> What is Buyback Manager?</h3>
@@ -240,6 +410,11 @@
                             <p>A bonus on every rule for your corporation's or alliance's members, found by SeAT account so their alts count, shown on a members page in your public look.</p>
                         </div>
                         <div class="feature-item">
+                            <i class="fas fa-hand-holding-usd"></i>
+                            <h5>My Buybacks <span class="bb-new-badge">New</span></h5>
+                            <p>Each member sees their own sales from every character on their account: what they sold, what they were paid and what is still waiting.</p>
+                        </div>
+                        <div class="feature-item">
                             <i class="fas fa-external-link-alt"></i>
                             <h5>Open in game</h5>
                             <p>Open a contract in your EVE client from its row or its page, as your main or any character that holds the scope.</p>
@@ -252,7 +427,7 @@
                         <div class="feature-item">
                             <i class="fab fa-discord"></i>
                             <h5>Discord notifications</h5>
-                            <p>Per corp or global webhooks, eight categories, role mentions, and a routing map. Never sent twice, and rate limited.</p>
+                            <p>Per corp or global webhooks, eight categories, role mentions, a routing map, and the details each webhook leaves out. Never sent twice, and rate limited.</p>
                         </div>
                         <div class="feature-item">
                             <i class="fas fa-globe"></i>
@@ -285,22 +460,23 @@
             <div id="getting-started" class="help-section">
                 <div class="help-card">
                     <h3><i class="fas fa-rocket"></i> Getting started</h3>
-                    <p>An admin (someone with the <code>buyback-manager.admin</code> permission) adds a programme and names who runs it. Its managers set it up once, and members then use it without any further configuration.</p>
+                    <p>An admin (someone with the <code>buyback-manager.admin</code> permission) adds a programme and names who runs it. Its managers set it up once, and members then use it without any further configuration once they hold the <code>view</code> permission.</p>
 
                     <ol class="step-by-step">
                         <li><strong>Open Settings.</strong> Go to <a href="{{ route('buyback-manager.settings.index') }}">Buyback Manager &gt; Settings</a> and add the corporation that will run the programme. Only an admin can add or delete one.</li>
                         <li><strong>Name who runs it.</strong> Under <em>Programme Access</em>, name its managers and anyone who should only watch it, as SeAT accounts or whole SeAT roles (see <a href="#" class="js-goto" data-goto="permissions">Permissions</a>). Nobody named means admins alone.</li>
+                        <li><strong>Give your members the View permission.</strong> Appraisal, My Appraisals and My Buybacks need <code>buyback-manager.view</code>, through any SeAT role your members hold. The public page needs no account at all.</li>
                         <li><strong>Choose a contract target</strong> under <em>Contracts</em>: your own corporation, a specific corporation by name, or a specific player. This drives both the instructions sellers see and how detection works (see <a href="#" class="js-goto" data-goto="detection">Contracts &amp; Detection</a>).</li>
                         <li><strong>Name your members</strong> under <em>Sellers and member rates</em>: the corporation running the programme, or an alliance. Give them a <em>Member bonus</em> if they should be paid more, and set <em>Who can sell</em> to anyone or members only (see <a href="#" class="js-goto" data-goto="members">Members</a>).</li>
                         <li><strong>Pick a pricing provider</strong> (Fuzzwork, Janice, or Manager Core when it is installed), its market and a fallback provider, and set your base percentage (the default is 90%). <em>Test Connection</em> checks the provider before you save.</li>
                         <li><strong>Add pricing rules (optional)</strong> to override the base percentage for specific items, groups, or categories.</li>
-                        <li><strong>Add a Discord webhook (optional)</strong> on the Settings page Discord Webhooks tab, and pick a role to mention.</li>
+                        <li><strong>Add a Discord webhook (optional)</strong> on the Settings page Discord Webhooks tab, and pick a role or a member to mention. With SeAT Connector installed, tick the categories that should also ping the seller.</li>
                         <li><strong>Enable the setting and test:</strong> run an <a href="{{ route('buyback.appraisal.index') }}">Appraisal</a> to confirm prices look right and that you get a key back.</li>
                     </ol>
 
                     <div class="success-box">
                         <i class="fas fa-check-circle"></i>
-                        <strong>That is the whole setup.</strong> Once a corporation setting is enabled, anyone can appraise against it and get a key, from the plugin or the public page. Contract detection runs automatically on a schedule.
+                        <strong>That is the whole setup.</strong> Once a corporation setting is enabled, anyone can appraise against it and get a key on the public page, and anyone holding <code>view</code> from the plugin. Contract detection runs automatically on a schedule.
                     </div>
                 </div>
             </div>
@@ -367,7 +543,7 @@
 
                     <div class="success-box">
                         <i class="fas fa-flask"></i>
-                        <strong>Test before you save.</strong> <em>Test Connection</em> on the Settings form prices Tritanium at the market you picked, with the key you typed or the one already saved, and changes nothing. The Diagnostic page's Health Checks tab shows how each corporation's provider last answered.
+                        <strong>Test before you save.</strong> <em>Test Connection</em> on the Settings form prices Tritanium at the market you picked, with the key you typed or the one already saved, and changes nothing. Manager Core holds prices only for the items plugins ask it to keep, so with Manager Core the test also reads the items Buyback has it keep at that market, and shows the first it holds. A provider that answers without a price is reachable, so the test shows a note rather than a failure. The Diagnostic page's Health Checks tab shows how each corporation's provider last answered.
                     </div>
                 </div>
             </div>
@@ -595,7 +771,10 @@
                     <p>The bonus is a number of percentage points added to every rule for a member's quote. With a bonus of 5, a rule paying 90% pays a member 95%. It never lifts a rule past 100%, a rule already at or above 100% stays where it is, and a rule paying 0% stays at 0%. Items a rule excludes are still not bought. A bonus of 0 means one rate for everyone.</p>
 
                     <h4>The members page</h4>
-                    <p>The <a href="{{ route('buyback.appraisal.index') }}">Appraisal</a> page wears the programme's public look: its logo, name, rates, how to sell and the paste box. A member sees their member rates there, with the public rate beside each one. Anyone else signed in sees the public rates and a note saying why. With several programmes, pick one at the top.</p>
+                    <p>The <a href="{{ route('buyback.appraisal.index') }}">Appraisal</a> page wears the programme's public look: its logo, name, rates, how to sell and the paste box. A member sees their member rates there, with the public rate beside each one. Anyone else holding the <code>view</code> permission sees the public rates and a note saying why. With several programmes, pick one at the top.</p>
+
+                    <h4>My Buybacks <span class="bb-new-badge">New</span></h4>
+                    <p><a href="{{ route('buyback-manager.my-buybacks.index') }}">My Buybacks</a> shows a member what they have sold, from every character on their SeAT account: how many buybacks were accepted, the ISK paid for them, this month's, what is still waiting to be accepted, and each month of the last year. Below that is every contract they made, with its programme, key and status. It needs only the <code>view</code> permission, and shows nobody else's sales.</p>
 
                     <h4>On the public page</h4>
                     <p>The public page never shows member rates. With a bonus set, it tells your members to log in to SeAT for theirs, with a link to the members page. On a members-only programme the public page and every quote page say so, and that anyone else can still contract it: the contract is flagged, and a director decides whether to accept.</p>
@@ -611,7 +790,7 @@
             <div id="notifications" class="help-section">
                 <div class="help-card">
                     <h3><i class="fab fa-discord"></i> Discord notifications</h3>
-                    <p>Buyback Manager owns its own Discord delivery. You add webhooks on the Settings page (Discord Webhooks tab), choose which categories each one announces, and optionally mention a role. A webhook can be scoped to one corporation or made global.</p>
+                    <p>Buyback Manager owns its own Discord delivery. You add webhooks on the Settings page (Discord Webhooks tab), choose which categories each one announces, and optionally mention a role, a member or the seller. A webhook can be scoped to one corporation or made global. <em>Edit</em> beside a webhook changes it in place; leave the URL blank there and the saved one stays.</p>
 
                     <h4>The eight notification categories</h4>
                     <table class="plugin-info-table">
@@ -625,9 +804,24 @@
                         <tr><td>Contract feed</td><td>SeAT can no longer read the contracts made to your target (no token with the contracts scope, or the sync keeps failing), and again when it can. Until then new contracts go unseen.</td></tr>
                     </table>
 
+                    <h4>Mentions</h4>
+                    <p>A webhook's mention holds a role, one member, or one of each. <em>Pick a role</em> lists the Discord roles your SeAT Discord integration knows. <em>Pick a member</em> <span class="bb-new-badge">New</span> lists the SeAT accounts SeAT Connector has linked to Discord, by main character. A role or member ID pasted on its own is read as a role.</p>
+
+                    <h4>Pinging the seller <span class="bb-new-badge">New</span></h4>
+                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. Only a contract made by the main character of an active SeAT account linked to Discord pings anyone. One from an alt, or from a seller with no SeAT account or no Discord link, is posted as usual without the ping. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
+
+                    <h4>Leaving details out <span class="bb-new-badge">New</span></h4>
+                    <p>For a channel more people can read, tick what a webhook leaves out of every post it sends:</p>
+                    <table class="plugin-info-table">
+                        <tr><td>Prices</td><td>The quoted value, the asked price, the haul fee and how far they differ, and the ISK in the title.</td></tr>
+                        <tr><td>Review flags</td><td>The reasons a contract needs review.</td></tr>
+                        <tr><td>Seller's character</td><td>Who made the contract, and whose alt it is when a member's alt is flagged.</td></tr>
+                        <tr><td>Key, market and send-to</td><td>The appraisal key, the market and provider it was priced at, and where the contract was sent.</td></tr>
+                    </table>
+
                     <div class="info-box">
                         <i class="fas fa-at"></i>
-                        <strong>Role mentions and the Routing Map:</strong> the role picker lists Discord roles detected from your SeAT Discord integration. The Routing Map tab on the Settings page shows which webhook announces which category, so you can confirm coverage and spot gaps.
+                        <strong>The Routing Map:</strong> the Routing Map tab on the Settings page shows which webhook announces which category, who it mentions, whether it pings the seller and what it leaves out, so you can confirm coverage and spot gaps.
                     </div>
 
                     <div class="success-box">
@@ -684,12 +878,12 @@
             <div id="permissions" class="help-section">
                 <div class="help-card">
                     <h3><i class="fas fa-user-shield"></i> Permissions</h3>
-                    <p>Buyback Manager uses three permissions, assigned through SeAT's role system, and a list on each programme saying who it is for. The permission says what someone may do; the list says on which programme. Having a character in a corporation grants nothing, so a member of your corporation can run a buyback under their alt corporation and never reach yours.</p>
+                    <p>Buyback Manager uses three permissions, assigned through SeAT's role system, and a list on each programme saying who runs it. The permission says what someone may do; the list says on which programme. Having a character in a corporation grants nothing, so a member of your corporation can run a buyback under their alt corporation and never reach yours.</p>
 
                     <table class="plugin-info-table">
-                        <tr><td><code>view</code></td><td>Lets someone named a <strong>viewer</strong> of a programme see its contracts, Statistics and Analytics, and read this Help page.</td></tr>
-                        <tr><td><code>settings</code></td><td>Lets someone named a <strong>manager</strong> of a programme change its settings, pricing rules, locations, public page and Discord webhooks, and see its contracts like a viewer. A global webhook shows in the list, since it posts for that programme too, but only an admin can change it.</td></tr>
-                        <tr><td><code>admin</code></td><td>Everything above for every programme, with or without being named, plus adding and deleting programmes, naming who manages and views each one, global webhooks and the Diagnostic page. SeAT's own superusers have it already.</td></tr>
+                        <tr><td><code>view</code></td><td>For your members. Appraise, keep quotes in My Appraisals, see their own sales in My Buybacks, and read this Help page. Someone also named a <strong>viewer</strong> of a programme sees its contracts, Statistics and Analytics.</td></tr>
+                        <tr><td><code>settings</code></td><td>For whoever runs a programme. Someone named a <strong>manager</strong> of a programme changes its settings, pricing rules, locations, public page and Discord webhooks, and sees its contracts, Statistics and Analytics. It grants nothing on a programme they are not named on. A global webhook shows in the list, since it posts for that programme too, but only an admin can change it. The member pages come with it.</td></tr>
+                        <tr><td><code>admin</code></td><td>Everything, for every programme, named or not: adding and deleting programmes, naming who manages and views each one, global webhooks and the Diagnostic page. SeAT's own superusers have it already.</td></tr>
                     </table>
 
                     <h4>Naming who runs a programme</h4>
@@ -699,11 +893,11 @@
                         <li><strong>A member's own buyback under an alt corporation:</strong> add that corporation's programme and name the member's account as its manager. They reach nothing else.</li>
                         <li><strong>A small buyback one person runs:</strong> name that one account.</li>
                     </ul>
-                    <p>A name only works with the permission behind it: a manager needs <code>settings</code>, a viewer <code>view</code>. Programme Access marks a name that lacks it or has left SeAT, and so does Diagnostic &gt; Settings Health. A programme with nobody named is run and seen by admins alone.</p>
+                    <p>A name only works with the permission behind it: a manager needs <code>settings</code>, a viewer <code>view</code>. Programme Access marks a name that lacks it or has left SeAT, and so does Diagnostic &gt; Settings Health. A programme with nobody named is run and seen by admins alone. A member holding <code>view</code> and named on no programme who opens Contracts, Statistics or Analytics is taken to My Buybacks, with a note saying why.</p>
 
                     <div class="info-box">
                         <i class="fas fa-unlock"></i>
-                        <strong>Selling needs no permission at all:</strong> anyone can appraise and get a key from the public page without an account, and any logged-in SeAT user can do the same from the plugin. The permissions above gate only the pages directors use.
+                        <strong>Selling needs no account:</strong> anyone can appraise and get a key from the public page without logging in, and a contract is matched whoever made it. Inside SeAT, Appraisal, My Appraisals, My Buybacks and this Help need one of the three permissions, so give your members a role with <code>view</code>. An account with none of them does not see Buyback Manager in the sidebar. The Appraise buttons in HR Manager and Structure Manager open the same Appraisal page, so they need it too.
                     </div>
                 </div>
             </div>
@@ -803,7 +997,7 @@
 
                     <div class="success-box">
                         <i class="fas fa-user-shield"></i>
-                        <strong>No account and no ESI scopes required to sell.</strong> Buyback Manager never starts its own EVE SSO request and never changes your scope profiles, so it cannot change or reduce what anyone has already granted SeAT. It adds one optional scope, <code>esi-ui.open_window.v1</code>, to the list SeAT offers, for <a href="#" class="js-goto" data-goto="detection">Open in game</a>, and only a SeAT admin can put it in a profile. Appraising touches no character data at all, and contract detection reads the corporation's (or the designated operator's) own contract feed, never the seller's. Signing in is optional; it adds appraisal history, and member rates for your members.
+                        <strong>No account and no ESI scopes required to sell.</strong> Buyback Manager never starts its own EVE SSO request and never changes your scope profiles, so it cannot change or reduce what anyone has already granted SeAT. It adds one optional scope, <code>esi-ui.open_window.v1</code>, to the list SeAT offers, for <a href="#" class="js-goto" data-goto="detection">Open in game</a>, and only a SeAT admin can put it in a profile. Appraising touches no character data at all, and contract detection reads the corporation's (or the designated operator's) own contract feed, never the seller's. Signing in is optional; with the <code>view</code> permission it adds appraisal history, My Buybacks, and member rates for your members.
                     </div>
 
                     <h4>Branding &amp; layout</h4>
@@ -853,16 +1047,33 @@
                     <h3><i class="fas fa-paint-brush"></i> Custom Styling</h3>
                     <p>Every Buyback Manager page is wrapped in a stable set of CSS hook classes, so you can restyle any part of the plugin from SeAT's own custom stylesheet or your theme, without editing the plugin's files, which are overwritten on every update.</p>
 
-                    <h4>The global hook</h4>
-                    <p>Every plugin page (Appraisal, My Appraisals, Contracts, Statistics, Analytics, Settings, Help, Diagnostic) renders inside a single wrapper:</p>
+                    <h4>Three levels of hooks</h4>
                     <ul>
                         <li><code>.buyback-manager-wrapper</code>: present on every Buyback Manager page. Style it to affect the whole plugin at once, or use it as a prefix to scope an override so it only applies inside Buyback Manager.</li>
+                        <li><code>.buyback-manager-dashboard</code>: the pages that sit in the dark page body with a tab naming the page, which is every page except Appraisal, Help and Diagnostic. The body itself is <code>.bb-page</code>.</li>
+                        <li><strong>A class for each page</strong> <span class="bb-new-badge">New</span>: target one page and leave the rest alone.</li>
                     </ul>
+
+                    <h4>Page classes</h4>
+                    <table class="plugin-info-table">
+                        <tr><td>Appraisal</td><td><code>.appraisal-page</code>, and <code>.appraisal-result-page</code> for the result</td></tr>
+                        <tr><td>My Appraisals</td><td><code>.my-appraisals-page</code></td></tr>
+                        <tr><td>My Buybacks</td><td><code>.my-buybacks-page</code></td></tr>
+                        <tr><td>Contracts</td><td><code>.contracts-page</code>, and <code>.contract-page</code> for one contract</td></tr>
+                        <tr><td>Statistics</td><td><code>.statistics-page</code></td></tr>
+                        <tr><td>Analytics</td><td><code>.analytics-page</code></td></tr>
+                        <tr><td>Settings</td><td><code>.settings-page</code></td></tr>
+                        <tr><td>A programme's pages</td><td><code>.pricing-rules-page</code>, <code>.locations-page</code>, <code>.public-settings-page</code></td></tr>
+                        <tr><td>Diagnostic</td><td><code>.diagnostic-page</code></td></tr>
+                        <tr><td>Help</td><td><code>.help-page</code></td></tr>
+                    </table>
+                    <p>The page class sits on the wrapper itself, so write the two together with no space between them: <code>.buyback-manager-wrapper.statistics-page</code>.</p>
 
                     <h4>Component classes</h4>
                     <p>Most of the plugin's chrome is built from a few shared classes. Target these to restyle a widget everywhere it appears:</p>
                     <ul>
                         <li><code>.card-dark</code>: the dark card chrome (header + body) used on every page.</li>
+                        <li><code>.stats-box</code>: a summary tile on My Buybacks and Statistics, with <code>.stats-icon</code>, <code>.stats-number</code> and <code>.stats-label</code> inside it.</li>
                         <li><code>.card-title</code> / <code>.card-tools</code>: the heading and the button/filter cluster in a card header.</li>
                         <li><code>.btn-bb-primary</code> / <code>.btn-bb-secondary</code>: the primary and secondary buttons.</li>
                         <li><code>.table-bb-styled</code>: the data tables (Contracts, Statistics, and so on).</li>
@@ -884,6 +1095,9 @@
 
                     <p>Change the card border accent:</p>
                     <pre style="background:#1a1d24; border:1px solid #2b3038; padding:12px; border-radius:6px; overflow:auto; color:#e6edf3; margin:8px 0;"><code>.buyback-manager-wrapper .card-dark { border-color: #1d9e75; }</code></pre>
+
+                    <p>Make the tile figures larger on Statistics only:</p>
+                    <pre style="background:#1a1d24; border:1px solid #2b3038; padding:12px; border-radius:6px; overflow:auto; color:#e6edf3; margin:8px 0;"><code>.buyback-manager-wrapper.statistics-page .stats-number { font-size: 2.2rem; }</code></pre>
 
                     <div class="info-box">
                         <i class="fas fa-folder-open"></i>
@@ -953,6 +1167,8 @@
                         <tr><td>Open in game is grey with a warning</td><td>None of your logins holds <code>esi-ui.open_window.v1</code>. The banner above the contracts says whether SeAT asks for it yet; if it does, log out of SeAT, log back in with your main, and link any alt again. Diagnostic &gt; Health Checks (Open In Game) shows where it stands for everyone.</td></tr>
                         <tr><td>A member is quoted public rates</td><td>None of the characters on their SeAT account is in the members' corporation or alliance as SeAT last saw it. The members page tells them so. Check the group under Settings &gt; Sellers and member rates.</td></tr>
                         <tr><td>Discord not arriving</td><td>Diagnostic &gt; Notification Testing lists every webhook with its last result and a test button.</td></tr>
+                        <tr><td>A seller is not pinged</td><td>Only a contract from the main character of a member linked to Discord in SeAT Connector pings them. Diagnostic &gt; Health Checks (Seller Pings) shows which webhooks ping the seller and how many members are linked.</td></tr>
+                        <tr><td>A member is refused Appraisal</td><td>They hold none of Buyback Manager's permissions. Give them a SeAT role with <code>view</code>.</td></tr>
                         <tr><td>Tables or schedules</td><td>Diagnostic &gt; Health Checks and Data Integrity verify tables, schedules, and consistency.</td></tr>
                     </table>
 
@@ -1002,6 +1218,16 @@
                         <div class="faq-question"><span>Why does player target mode need a token?</span><i class="fas fa-chevron-down"></i></div>
                         <div class="faq-answer">Player mode reads a personal contract feed, which is only visible to the receiver. SeAT needs the designated character's token with the read_character_contracts scope to see those contracts.</div>
                     </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question"><span>Why was the seller not pinged?</span><i class="fas fa-chevron-down"></i></div>
+                        <div class="faq-answer">A seller is pinged when the webhook ticks <em>Ping the seller</em> for that category, SeAT Connector is installed, and the contract was made by the main character of an active SeAT account linked to Discord. A contract from an alt, or from someone who is not in SeAT, is posted without the ping on purpose, so nobody is pinged by a guess. Diagnostic &gt; Health Checks (Seller Pings) shows how many members are linked.</div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question"><span>Why can a member not open Appraisal?</span><i class="fas fa-chevron-down"></i></div>
+                        <div class="faq-answer">Appraisal, My Appraisals and My Buybacks need one of Buyback Manager's permissions, <code>view</code> for a member. Without one, Buyback Manager is not in their sidebar and its pages refuse them. Give them a SeAT role with <code>view</code>. The public page needs no account at all.</div>
+                    </div>
                 </div>
             </div>
 
@@ -1046,7 +1272,7 @@
             clearTimeout(searchTimeout);
             $('#helpSearch').val('');
             $('.help-content').removeClass('help-searching');
-            $('.help-card, .whats-new-box').show();
+            $('.help-card, .whats-new-box, .recent-changes-box').show();
         });
 
         // A link inside a section that opens another one.
@@ -1092,12 +1318,12 @@
             searchTimeout = setTimeout(function () {
                 if (query.length < 2) {
                     $('.help-content').removeClass('help-searching');
-                    $('.help-card, .whats-new-box').show();
+                    $('.help-card, .whats-new-box, .recent-changes-box').show();
                     return;
                 }
 
                 $('.help-content').addClass('help-searching');
-                $('.help-card, .whats-new-box').each(function () {
+                $('.help-card, .whats-new-box, .recent-changes-box').each(function () {
                     $(this).toggle($(this).text().toLowerCase().indexOf(query) !== -1);
                 });
             }, 250);

@@ -203,6 +203,56 @@ class DiscordRoleResolver
     }
 
     /**
+     * A mention field as typed, made ready to send: a bare id becomes a role
+     * mention, anything else is kept as typed, and a mention given twice is
+     * kept once. Null when nothing is left.
+     */
+    public static function normaliseMentions(?string $raw): ?string
+    {
+        $tokens = preg_split('/\s+/', trim((string) $raw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        $mentions = [];
+        foreach ($tokens as $token) {
+            if (preg_match('/^\d{15,25}$/', $token)) {
+                $token = '<@&' . $token . '>';
+            }
+            $mentions[$token] = true;
+        }
+
+        return $mentions === [] ? null : implode(' ', array_keys($mentions));
+    }
+
+    /**
+     * Every mention in a stored field, described for display. A member is
+     * named after their main when SeAT Connector knows them.
+     *
+     * @param array<string, array> $memberMap DiscordMemberResolver::memberLookupMap()
+     * @return array<int, array>
+     */
+    public static function describeMentions(?string $raw, ?array $roleMap = null, array $memberMap = []): array
+    {
+        $tokens = preg_split('/\s+/', trim((string) $raw), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($tokens === []) {
+            return [];
+        }
+
+        $roleMap = $roleMap ?? self::roleLookupMap();
+
+        $described = [];
+        foreach ($tokens as $token) {
+            $desc = self::describeRoleMention($token, $roleMap);
+            if ($desc['kind'] === 'user' && $desc['id'] !== null && isset($memberMap[$desc['id']])) {
+                $member = $memberMap[$desc['id']];
+                $desc['name'] = $member['main'] ?? $member['nickname'] ?? $member['discord'];
+                $desc['known'] = $desc['name'] !== null;
+            }
+            $described[] = $desc;
+        }
+
+        return $described;
+    }
+
+    /**
      * Describe a stored role-mention value for display.
      */
     public static function describeRoleMention(?string $raw, ?array $map = null): ?array

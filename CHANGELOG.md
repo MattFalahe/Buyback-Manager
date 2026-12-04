@@ -92,6 +92,33 @@ And any schedule row for a `buyback-manager:` command this install doesn't have.
 
 Manager Core needs nothing. Its pricing preference and item subscriptions for Buyback are kept, and Buyback carries on with them.
 
+## [1.0.1] - 2026-12-03 - Seller Pings and Permissions
+
+**Compatibility: backwards compatible, with one thing to do.** One migration adds two columns to the webhooks table and changes nothing already stored. Every webhook keeps working as it did: none pings the seller or leaves anything out until you tick it. Appraisal, My Appraisals and Help now need one of Buyback Manager's permissions, so **give your members a SeAT role with `buyback-manager.view` when you update**, or they lose Appraisal in SeAT. The public page is unaffected and still needs no account.
+
+### Added
+- Ping the seller. With SeAT Connector installed, a webhook can mention whoever made the contract, beside its role, on the contract categories you tick (matched, needs review, key did not resolve, completed, cancelled or expired, waiting too long). Only a contract made by the main character of an active SeAT account linked to Discord pings anyone. A contract from an alt, or from a seller who is not in SeAT or has no Discord link, posts as before without the ping. Pricing problems and the contract feed never ping a seller.
+- Pick a member. A webhook's mention holds a role, one member, or one of each. *Pick a member* lists the SeAT accounts SeAT Connector has linked to Discord, by main character, and the webhook list and Routing Map show a member by name.
+- Leave details out. Per webhook, tick what its posts leave out: prices, review flags, the seller's character, or the key, market and send-to. It applies to every post the webhook sends, pricing problems and contract feed included.
+- Edit a webhook in place. Leave the URL blank and the saved one stays.
+- My Buybacks, a page for each member's own sales from every character on their account: buybacks accepted, ISK paid, this month, what is still waiting, the last twelve months, and every contract they made with its programme, key and status.
+- Diagnostic > Health Checks has a Seller Pings check: which webhooks ping the seller, whether SeAT Connector is there, and how many members are linked.
+- Help has a Recent changes box, and Plugins & Ecosystem lists seller pings and the member picker under SeAT Connector.
+
+### Changed
+- Appraisal, My Appraisals, My Buybacks and Help need `view`, `settings` or `admin`. Without one of them, Buyback Manager is not in the sidebar and its pages refuse the account. The public page and the quote links are unchanged.
+- The Appraise buttons in HR Manager and Structure Manager open Buyback Manager's Appraisal page, so they need `view` too.
+- Holding `view` and named on no programme, Contracts, Statistics and Analytics take a member to My Buybacks with a note saying why, instead of an empty page.
+- The permissions say what they now grant. `settings` is called Manage Buyback Programmes, since it reaches only the programmes an admin names you a manager of.
+- Buyback Manager announces itself to Manager Core. With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Buyback Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
+- Every page except Appraisal, Help and Diagnostic sits in a dark page body with a tab naming the page, as the other plugins' pages do.
+- Every page has a class of its own on `.buyback-manager-wrapper` for custom CSS, such as `.statistics-page` or `.my-buybacks-page`. Help's Custom Styling lists them. The two classes 1.0.0 had, `.bb-settings-page` and `.bb-contract-page`, are still there.
+
+### Fixed
+- Settings failed with "Undefined variable $hubMarkets" for a manager who is not an admin while Manager Core had markets set up.
+- The four summary tiles on Statistics showed as plain text with no box, because the stylesheet had no rules for them.
+- Test Connection reported a working Manager Core as failed when Manager Core held no Tritanium price, which it keeps only when a programme's rules or quotes name Tritanium. The test now also reads the items Buyback has Manager Core keep at that market, and a provider that answers without a price shows a note instead of a failure. Only prices too old to use still fail, since they mean Manager Core's price refresh has stopped.
+
 ## [1.0.0] - 2026-12-01 - The Ecosystem Era: Fair Trade
 
 **Compatibility: first release.** A fresh install has nothing to be compatible with. Moving from a development build is forward-only: the upgrade command carries your programme into the new tables and removes the old ones, so back up first, as the steps at the top of this file say.

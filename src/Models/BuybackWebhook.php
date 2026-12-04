@@ -16,9 +16,11 @@ use Seat\Eveapi\Models\Corporation\CorporationInfo;
  * category keys, the ones listed below.
  *
  * role_mention is stored as the Discord-ready string ('<@&123>' for a
- * role, '<@456>' for a user). WebhookDispatcher sends it exactly as
- * stored and never builds one at send time. A webhook always posts to
- * its channel, never to anyone's direct messages.
+ * role, '<@456>' for a member, or one of each separated by a space).
+ * WebhookDispatcher sends it exactly as stored. The one mention built at
+ * send time is the seller's, on the categories in seller_mention_categories.
+ * hidden_details lists the parts of a post the webhook leaves out. A
+ * webhook always posts to its channel, never to anyone's direct messages.
  */
 class BuybackWebhook extends Model
 {
@@ -36,6 +38,32 @@ class BuybackWebhook extends Model
     public const CATEGORY_PRICE_PROVIDER = 'price_provider';
     /** SeAT stopped giving the programme its contracts, or gives them again. */
     public const CATEGORY_CONTRACT_FEED = 'contract_feed';
+
+    /** Parts of a post a webhook can leave out. */
+    public const DETAIL_PRICES = 'prices';
+    public const DETAIL_FLAGS = 'flags';
+    public const DETAIL_SELLER = 'seller';
+    public const DETAIL_KEY_MARKET = 'key_market';
+
+    public const ALL_DETAILS = [
+        self::DETAIL_PRICES,
+        self::DETAIL_FLAGS,
+        self::DETAIL_SELLER,
+        self::DETAIL_KEY_MARKET,
+    ];
+
+    /**
+     * The categories about one contract. Only these have a seller who can
+     * be pinged; a pricing or feed alert is about the whole programme.
+     */
+    public const SELLER_CATEGORIES = [
+        self::CATEGORY_CONTRACT_MATCHED,
+        self::CATEGORY_CONTRACT_COMPLETED,
+        self::CATEGORY_CONTRACT_FLAGGED,
+        self::CATEGORY_CONTRACT_UNMATCHED,
+        self::CATEGORY_CONTRACT_CANCELLED,
+        self::CATEGORY_CONTRACT_NUDGE,
+    ];
 
     public const ALL_CATEGORIES = [
         self::CATEGORY_CONTRACT_MATCHED,
@@ -143,6 +171,39 @@ class BuybackWebhook extends Model
     }
 
     /**
+     * What each detail a webhook can leave out covers, for the form and the
+     * webhook list.
+     *
+     * @return array<string, array{label: string, help: string}>
+     */
+    public static function detailMeta(): array
+    {
+        return [
+            self::DETAIL_PRICES => [
+                'label' => 'Prices',
+                'help' => 'The quote, the asked price and the haul fee, in the title and the fields.',
+            ],
+            self::DETAIL_FLAGS => [
+                'label' => 'Review flags',
+                'help' => 'Why a contract needs review.',
+            ],
+            self::DETAIL_SELLER => [
+                'label' => 'Seller\'s character',
+                'help' => 'Who made the contract, and the member named on a member\'s alt flag.',
+            ],
+            self::DETAIL_KEY_MARKET => [
+                'label' => 'Key, market and send-to',
+                'help' => 'The appraisal key, the market it was priced at, and who the contract goes to.',
+            ],
+        ];
+    }
+
+    public static function detailLabel(string $detail): string
+    {
+        return self::detailMeta()[$detail]['label'] ?? $detail;
+    }
+
+    /**
      * Readable label for a category key, falling back to the raw key.
      */
     public static function categoryLabel(string $category): string
@@ -202,6 +263,8 @@ class BuybackWebhook extends Model
         'enabled',
         'role_mention',
         'categories',
+        'seller_mention_categories',
+        'hidden_details',
     ];
 
     protected $casts = [
@@ -209,7 +272,25 @@ class BuybackWebhook extends Model
         'url' => EncryptedSecret::class,
         'enabled' => 'boolean',
         'categories' => 'array',
+        'seller_mention_categories' => 'array',
+        'hidden_details' => 'array',
     ];
+
+    /**
+     * Whether a post on this category also pings the seller. A category
+     * that is not about one contract never does, whatever is stored.
+     */
+    public function pingsSellerFor(string $category): bool
+    {
+        return in_array($category, self::SELLER_CATEGORIES, true)
+            && in_array($category, $this->seller_mention_categories ?? [], true);
+    }
+
+    /** Whether this webhook leaves this detail out of its posts. */
+    public function hides(string $detail): bool
+    {
+        return in_array($detail, $this->hidden_details ?? [], true);
+    }
 
     public function corporation(): BelongsTo
     {

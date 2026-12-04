@@ -5,6 +5,7 @@ namespace BuybackManager\Http\Controllers;
 use BuybackManager\Http\Controllers\Traits\ScopesCorporationAccess;
 use BuybackManager\Models\BuybackNotificationLog;
 use BuybackManager\Models\BuybackWebhook;
+use BuybackManager\Services\DiscordMemberResolver;
 use BuybackManager\Services\DiscordRoleResolver;
 use BuybackManager\Services\WebhookDispatcher;
 use Illuminate\Http\Request;
@@ -68,17 +69,35 @@ class WebhookController extends Controller
         ]);
     }
 
+    /**
+     * JSON endpoint for the member picker: the mains of the accounts SeAT
+     * Connector links to Discord.
+     */
+    public function listMembers()
+    {
+        return response()->json([
+            'available' => DiscordMemberResolver::isAvailable(),
+            'members' => DiscordMemberResolver::linkedMembers(),
+        ]);
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
             'id' => 'nullable|integer|exists:buyback_manager_webhooks,id',
             'corporation_id' => 'nullable|integer|exists:corporation_infos,corporation_id',
             'name' => 'required|string|max:100',
-            'url' => 'required|url|max:500',
+            // Blank on an edit keeps the saved URL. It is stored encrypted and
+            // never sent back to the form.
+            'url' => 'nullable|required_without:id|url|max:500',
             'enabled' => 'boolean',
             'role_mention' => 'nullable|string|max:50',
             'categories' => 'required|array|min:1',
             'categories.*' => 'in:' . implode(',', BuybackWebhook::ALL_CATEGORIES),
+            'seller_mention_categories' => 'nullable|array',
+            'seller_mention_categories.*' => 'in:' . implode(',', BuybackWebhook::SELLER_CATEGORIES),
+            'hidden_details' => 'nullable|array',
+            'hidden_details.*' => 'in:' . implode(',', BuybackWebhook::ALL_DETAILS),
         ]);
 
         $validated['enabled'] = $request->has('enabled');
@@ -91,26 +110,22 @@ class WebhookController extends Controller
             $this->authorizedWebhook($request, (int) $validated['id']);
         }
 
+        $validated = self::formValues($validated);
+
         // Discord URLs only. Webhooks pointing elsewhere are a footgun
         // (no shared secret, no signature). Cheap guard:
-        if (! str_starts_with($validated['url'], 'https://discord.com/api/webhooks/')
+        if (isset($validated['url'])
+            && ! str_starts_with($validated['url'], 'https://discord.com/api/webhooks/')
             && ! str_starts_with($validated['url'], 'https://discordapp.com/api/webhooks/')) {
             return redirect()->to(self::settingsWebhooksUrl())
                 ->withInput()
                 ->with('error', 'Webhook URL must be a Discord webhook (https://discord.com/api/webhooks/...).');
         }
 
-        // Auto-wrap bare numeric role IDs as Discord role mentions so
-        // operators who paste just the snowflake (the most common case
-        // when copy-from-Developer-Mode) get a working mention instead
-        // of plain text "1285075838924099678" in the channel.
-        // Already-wrapped values (<@&id> or <@id>) pass through verbatim.
-        if (! empty($validated['role_mention'])) {
-            $rm = trim($validated['role_mention']);
-            if (preg_match('/^\d{15,25}$/', $rm)) {
-                $rm = '<@&' . $rm . '>';
-            }
-            $validated['role_mention'] = $rm;
+        if ($validated['role_mention'] !== null && strlen($validated['role_mention']) > 50) {
+            return redirect()->to(self::settingsWebhooksUrl())
+                ->withInput()
+                ->with('error', 'The mention field holds 50 characters, enough for one role and one member.');
         }
 
         if (! empty($validated['id'])) {
@@ -124,6 +139,35 @@ class WebhookController extends Controller
         }
 
         return redirect()->to(self::settingsWebhooksUrl())->with('success', $msg);
+    }
+
+    /**
+     * The validated form as the webhook stores it.
+     */
+    public static function formValues(array $validated): array
+    {
+        // Blank on an edit: the saved URL stays.
+        if (empty($validated['url'])) {
+            unset($validated['url']);
+        }
+
+        // A bare id is the snowflake copied from Discord's Developer Mode, a
+        // role far more often than a member, and on its own it posts as plain
+        // digits. Wrapping it can lengthen the field past what it holds.
+        $validated['role_mention'] = DiscordRoleResolver::normaliseMentions($validated['role_mention'] ?? null);
+
+        // A ping on a category the webhook does not announce would never go out.
+        $validated['seller_mention_categories'] = array_values(array_intersect(
+            BuybackWebhook::SELLER_CATEGORIES,
+            $validated['seller_mention_categories'] ?? [],
+            $validated['categories'] ?? []
+        )) ?: null;
+        $validated['hidden_details'] = array_values(array_intersect(
+            BuybackWebhook::ALL_DETAILS,
+            $validated['hidden_details'] ?? []
+        )) ?: null;
+
+        return $validated;
     }
 
     public function destroy(Request $request, int $id)

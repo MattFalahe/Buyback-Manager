@@ -24,14 +24,12 @@ use Seat\Eveapi\Models\Alliances\Alliance;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
 use Seat\Eveapi\Models\Sde\InvCategory;
 use Seat\Eveapi\Models\Sde\InvGroup;
+use Seat\Eveapi\Models\Sde\InvType;
 use Seat\Web\Http\Controllers\Controller;
 
 class SettingsController extends Controller
 {
     use ScopesCorporationAccess;
-
-    /** Tritanium: traded at every hub, so any working provider prices it. */
-    private const TEST_TYPE_ID = 34;
 
     /** What a programme's optional fields start at, matching the add form. */
     public const FIELD_DEFAULTS = [
@@ -128,6 +126,8 @@ class SettingsController extends Controller
         $roleProviderAvailable = \BuybackManager\Services\DiscordRoleResolver::isAvailable();
         $roleProviderLabel = \BuybackManager\Services\DiscordRoleResolver::providerLabel();
         $roleLookup = $roleProviderAvailable ? \BuybackManager\Services\DiscordRoleResolver::roleLookupMap() : [];
+        $memberProviderAvailable = \BuybackManager\Services\DiscordMemberResolver::isAvailable();
+        $memberLookup = $memberProviderAvailable ? \BuybackManager\Services\DiscordMemberResolver::memberLookupMap() : [];
 
         $routingMap = $this->buildRoutingMap($webhooks);
 
@@ -150,6 +150,8 @@ class SettingsController extends Controller
             'roleProviderAvailable',
             'roleProviderLabel',
             'roleLookup',
+            'memberProviderAvailable',
+            'memberLookup',
             'routingMap',
             'managesEveryCorporation',
             'scopeCorporations',
@@ -386,8 +388,8 @@ class SettingsController extends Controller
     /**
      * Live-test the provider config currently entered in the form (does
      * NOT require saving). POST body shape mirrors the form fields plus
-     * a `provider` selector. Returns JSON {success, message} for the
-     * Test Connection button's inline status indicator.
+     * a `provider` selector. Returns JSON {success, status, message} for
+     * the Test Connection button's inline status indicator.
      *
      * It asks the provider alone, changing nothing: no fallback, no cached
      * prices and no alert, so a test never hides a provider that is down.
@@ -426,7 +428,19 @@ class SettingsController extends Controller
             'fallback_to_jita' => false,
         ]);
 
-        $provider = $request->input('provider');
+        return response()->json($this->providerTest($request->input('provider'), $transient));
+    }
+
+    /**
+     * The Test Connection answer for one provider. A provider that answered
+     * without a price is reachable, so that is a note rather than a failure,
+     * unless Manager Core holds only prices too old to use, which means its
+     * price refresh has stopped.
+     *
+     * @return array{success: bool, status: string, message: string}  status is ok, note or fail
+     */
+    protected function providerTest(string $provider, BuybackSetting $transient): array
+    {
         $label = $this->priceProvider->providerLabel($provider);
 
         // With an admin's override in force the named provider is set aside,
@@ -435,46 +449,66 @@ class SettingsController extends Controller
             && ! $this->priceProvider->managerCoreSourceFor($transient)['overridden']) {
             $problem = $this->priceProvider->managerCoreProviderProblem($transient);
             if ($problem !== null) {
-                return response()->json(['success' => false, 'message' => $problem]);
+                return $this->testResult('fail', $problem);
             }
         }
 
         try {
-            $answer = $this->priceProvider->tryProvider($provider, $transient, [self::TEST_TYPE_ID]);
-            $via = $this->priceProvider->managerCoreProviderAt($transient, $answer['market']);
+            $marketKey = $this->priceProvider->marketFor($transient, $provider);
+            $via = $this->priceProvider->managerCoreProviderAt($transient, $marketKey);
+            $asked = $this->priceProvider->testTypeIds($provider, $marketKey, $via);
+            $answer = $this->priceProvider->tryProvider($provider, $transient, $asked);
             $market = $this->priceProvider->pricedAtName($answer['market'], $via);
         } catch (\Throwable $e) {
             Log::warning('[Buyback Manager] Provider test failed: ' . $e->getMessage());
 
-            return response()->json(['success' => false, 'message' => 'The test could not run. The SeAT log has the reason.']);
+            return $this->testResult('fail', 'The test could not run. The SeAT log has the reason.');
         }
 
         if ($answer['error'] !== null) {
-            return response()->json([
-                'success' => false,
-                'message' => $label . ' did not answer: ' . Str::limit($answer['error'], 200),
-            ]);
+            return $this->testResult('fail', $label . ' did not answer: ' . Str::limit($answer['error'], 200));
         }
 
-        $sides = $answer['prices'][self::TEST_TYPE_ID] ?? null;
-        if ($sides === null) {
-            $message = "{$label} answered, but had no Tritanium price at {$market}.";
-            if ($provider === PriceProviderService::PROVIDER_MANAGER_CORE) {
-                // Manager Core fetches a provider's prices only for the items
-                // a plugin subscribed to, on its own worker.
-                $message = $via !== ''
-                    ? 'Manager Core can price ' . $this->priceProvider->marketName($answer['market']) . ' through ' . $this->priceProvider->managerCoreProviderLabel($via)
-                        . ', but holds no Tritanium price through it yet. Saving asks it to fetch the items your rules name, and each quote the items it prices.'
-                    : "Manager Core answered, but holds no Tritanium price at {$market} yet. A quote asks it to fetch the items it needs.";
+        foreach ($asked as $typeId) {
+            if (isset($answer['prices'][$typeId])) {
+                $sides = $answer['prices'][$typeId];
+
+                return $this->testResult('ok', $this->testTypeName($typeId) . " at {$market}: buy " . $this->isk($sides['buy']) . ', sell ' . $this->isk($sides['sell']));
             }
-
-            return response()->json(['success' => false, 'message' => $message]);
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Tritanium at {$market}: buy " . $this->isk($sides['buy']) . ', sell ' . $this->isk($sides['sell']),
-        ]);
+        if ($provider !== PriceProviderService::PROVIDER_MANAGER_CORE) {
+            return $this->testResult('note', "{$label} answered, but had no Tritanium price at {$market}.");
+        }
+
+        if (! empty($answer['stale'])) {
+            return $this->testResult('fail', "Manager Core holds prices at {$market}, but none from the last "
+                . PriceProviderService::MC_PRICE_STALENESS_HOURS . ' hours. Check that its price refresh is running.');
+        }
+
+        // Manager Core fetches prices only for the items a plugin subscribed
+        // to, on its own worker, so a reachable Manager Core can still hold
+        // none for Buyback.
+        return $this->testResult('note', count($asked) > 1
+            ? "Manager Core is connected, but holds no price at {$market} yet for the items Buyback asked it to keep there. They come in with its next price run."
+            : "Manager Core is connected, but holds no price at {$market} for Buyback yet. Saving asks it to fetch the items your rules name, and each quote the items it prices.");
+    }
+
+    /** @return array{success: bool, status: string, message: string} */
+    private function testResult(string $status, string $message): array
+    {
+        return ['success' => $status !== 'fail', 'status' => $status, 'message' => $message];
+    }
+
+    private function testTypeName(int $typeId): string
+    {
+        try {
+            $name = InvType::where('typeID', $typeId)->value('typeName');
+        } catch (\Throwable $e) {
+            $name = null;
+        }
+
+        return $name ? (string) $name : ($typeId === PriceProviderService::TEST_TYPE_ID ? 'Tritanium' : 'Item ' . $typeId);
     }
 
     /**

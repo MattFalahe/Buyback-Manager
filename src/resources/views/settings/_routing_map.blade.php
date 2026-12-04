@@ -1,14 +1,15 @@
 {{--
     Notification Routing Map, read-only, the same as Structure Manager's.
 
-    For each notification category, shows which enabled webhooks fire and
-    the role each pings. Read-only: there's nothing to configure here,
-    it's the resolved answer to "if X happens, who gets pinged?".
+    For each notification category, shows which enabled webhooks fire, who
+    each pings, and whether it pings the seller too. Read-only: there's
+    nothing to configure here, it's the resolved answer to "if X happens,
+    who gets pinged?".
 
     Expects (from SettingsController::index):
       $routingMap: category => [description, events, webhooks]
       $roleProviderAvailable
-      $roleLookup
+      $roleLookup, $memberLookup
 --}}
 <div class="card card-dark">
     <div class="card-header">
@@ -68,9 +69,23 @@
                                         @else
                                             <span class="badge badge-secondary" style="font-size:0.7rem;">Global</span>
                                         @endif
-                                        @include('buyback-manager::settings._role_pill', [
-                                            'desc' => \BuybackManager\Services\DiscordRoleResolver::describeRoleMention($wh->role_mention, $roleLookup ?? []),
-                                        ])
+                                        @if(!empty($wh->role_mention) || ! $wh->pingsSellerFor($category))
+                                            @include('buyback-manager::settings._role_pill', [
+                                                'mentions' => \BuybackManager\Services\DiscordRoleResolver::describeMentions($wh->role_mention, $roleLookup ?? [], $memberLookup ?? []),
+                                            ])
+                                        @endif
+                                        @if($wh->pingsSellerFor($category))
+                                            <span class="bb-role-pill is-user" title="Pings the seller's Discord account when the contract came from a main SeAT Connector links">
+                                                <i class="fas fa-user-tag"></i>
+                                                <span>the seller</span>
+                                            </span>
+                                        @endif
+                                        @if(!empty($wh->hidden_details))
+                                            <small class="text-muted">
+                                                <i class="fas fa-eye-slash"></i>
+                                                Leaves out {{ collect($wh->hidden_details)->map(fn ($d) => \BuybackManager\Models\BuybackWebhook::detailLabel($d))->implode(', ') }}
+                                            </small>
+                                        @endif
                                     </div>
                                 @endforeach
                             @endif

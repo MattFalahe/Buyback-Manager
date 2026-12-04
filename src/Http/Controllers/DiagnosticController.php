@@ -15,9 +15,11 @@ use BuybackManager\Models\BuybackProgrammeAccess;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSubscribedType;
 use BuybackManager\Models\BuybackSyncStatus;
+use BuybackManager\Models\BuybackWebhook;
 use BuybackManager\Services\ContractFeedHealth;
 use BuybackManager\Services\ContractService;
 use BuybackManager\Services\DevBuildUpgrade;
+use BuybackManager\Services\DiscordMemberResolver;
 use BuybackManager\Services\LocationResolver;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\Pricing\PriceProviderService;
@@ -164,6 +166,7 @@ class DiagnosticController extends Controller
             'structure_owners' => $this->checkStructureOwners(),
             'member_rates' => $this->checkMemberRates(),
             'open_in_game' => $this->checkOpenInGame(),
+            'seller_pings' => $this->checkSellerPings(),
             'appraisal_activity' => $this->checkAppraisalActivity(),
             'event_log' => $this->checkEventLog($forceRefresh),
         ];
@@ -881,6 +884,57 @@ class DiagnosticController extends Controller
             'message' => $status['characters'] > 0
                 ? 'The button works for characters that logged in with the scope. Anyone else logs out of SeAT and back in with their main, then links any alt again.'
                 : 'SeAT asks for the scope, but no character has logged in with it yet. Each user logs out of SeAT and back in with their main, then links any alt again.',
+            'details' => $details,
+        ];
+    }
+
+    /**
+     * Whether the webhooks that ping the seller can find anyone. SeAT
+     * Connector has to be there, and sellers have to have linked Discord.
+     * A seller nobody can find is still posted, only without the ping.
+     */
+    private function checkSellerPings(): array
+    {
+        $pinging = BuybackWebhook::where('enabled', true)->get()
+            ->filter(fn (BuybackWebhook $webhook) => ! empty($webhook->seller_mention_categories));
+        $connector = DiscordMemberResolver::isAvailable();
+        $linked = $connector ? count(DiscordMemberResolver::linkedMembers()) : 0;
+
+        if ($pinging->isEmpty()) {
+            return [
+                'status' => 'info',
+                'message' => 'No enabled webhook pings the seller'
+                    . ($connector ? '. SeAT Connector links ' . $linked . ' ' . ($linked === 1 ? 'member' : 'members') . ' to Discord.' : ''),
+            ];
+        }
+
+        $details = [
+            'Webhooks' => $pinging->map(fn (BuybackWebhook $webhook) => $webhook->name . ': '
+                . collect($webhook->seller_mention_categories)->map(fn ($c) => BuybackWebhook::categoryLabel($c))->implode(', '))->implode('; '),
+        ];
+
+        if (! $connector) {
+            return [
+                'status' => 'warn',
+                'message' => $pinging->count() . ' ' . ($pinging->count() === 1 ? 'webhook pings' : 'webhooks ping')
+                    . ' the seller, but SeAT Connector is not installed, so no seller is found and every post goes out without the ping.',
+                'details' => $details,
+            ];
+        }
+
+        $details['Members linked to Discord'] = (string) $linked;
+
+        if ($linked === 0) {
+            return [
+                'status' => 'warn',
+                'message' => 'No member has linked a Discord account in SeAT Connector yet, so no seller is pinged.',
+                'details' => $details,
+            ];
+        }
+
+        return [
+            'status' => 'ok',
+            'message' => 'A contract from the main of a member linked to Discord pings them. One from an alt, or from someone without a linked account, is posted without the ping.',
             'details' => $details,
         ];
     }

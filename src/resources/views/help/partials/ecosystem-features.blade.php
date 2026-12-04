@@ -22,6 +22,20 @@
             'text' => 'The Discord Webhooks tab lists your Discord roles to pick from for a webhook\'s mention, and the webhook list and routing map show each role by its name.',
             'without' => 'Until then, type a role as its ID.',
         ],
+        'seller-pings' => [
+            'icon' => 'fa-at',
+            'title' => 'Ping the seller',
+            'text' => 'A webhook can mention whoever made the contract, on the categories you tick. Only a contract from a member\'s main pings them, found through the Discord account they linked in SeAT.',
+            'without' => 'Until then, posts mention the webhook\'s role alone.',
+            'new' => true,
+        ],
+        'member-names' => [
+            'icon' => 'fa-user',
+            'title' => 'Members picked by name',
+            'text' => 'Pick a member to mention from the accounts linked to Discord, by main character, and see them by name in the webhook list and routing map.',
+            'without' => 'Until then, type a member\'s mention by hand, as <@ and their Discord ID>.',
+            'new' => true,
+        ],
     ];
 @endphp
 <h4 class="eco-heading"><i class="fas fa-project-diagram"></i> With other plugins</h4>
@@ -47,7 +61,12 @@
                 <span class="eco-banner">{{ $state['banner'] }}</span>
             @endif
             <i class="fas {{ $box['icon'] }}"></i>
-            <h5>{{ $box['title'] }}</h5>
+            <h5>
+                {{ $box['title'] }}
+                @if(! empty($box['new']))
+                    <span class="bb-new-badge">New</span>
+                @endif
+            </h5>
             <p>{{ $box['text'] }}</p>
             @if($state['state'] === 'on')
                 <span class="badge badge-success eco-tag">With {{ $state['using'] }}</span>

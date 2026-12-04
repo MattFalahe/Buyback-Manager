@@ -116,6 +116,12 @@ class PriceProviderService
      */
     public const PROVIDER_DOWN_MIN_IDS = 5;
 
+    /** Tritanium: traded at every hub, so any working provider prices it. */
+    public const TEST_TYPE_ID = 34;
+
+    /** How many of the items Buyback has Manager Core keep a test reads, besides Tritanium. */
+    public const TEST_KEPT_ITEMS = 20;
+
     private const FUZZWORK_URL = 'https://market.fuzzwork.co.uk/aggregates/';
     private const FUZZWORK_BATCH_SIZE = 200;
     private const FUZZWORK_TIMEOUT_SECONDS = 10;
@@ -849,11 +855,40 @@ class PriceProviderService
     }
 
     /**
+     * What Test Connection asks a provider for: Tritanium, and from Manager
+     * Core also the items Buyback has it keep at that market, oldest first.
+     * Manager Core holds prices only for items a plugin subscribed, so
+     * Tritanium alone finds nothing for a programme that never quotes it.
+     * The extra items ride in the same read as Tritanium.
+     *
+     * @return int[]
+     */
+    public function testTypeIds(string $provider, string $market, string $via = ''): array
+    {
+        $typeIds = [self::TEST_TYPE_ID];
+
+        if ($provider === self::PROVIDER_MANAGER_CORE) {
+            $kept = BuybackSubscribedType::where('market', $market)
+                ->where('provider', $via)
+                ->where('type_id', '!=', self::TEST_TYPE_ID)
+                ->orderBy('subscribed_at')
+                ->orderBy('type_id')
+                ->limit(self::TEST_KEPT_ITEMS)
+                ->pluck('type_id')
+                ->all();
+            array_push($typeIds, ...$kept);
+        }
+
+        return $this->cleanIds($typeIds);
+    }
+
+    /**
      * One provider's prices for a test, changing nothing: no fallback, no
      * cached prices, no status and no alert. The error says why the provider
-     * gave nothing, when it gave nothing.
+     * gave nothing, when it gave nothing. Stale lists Manager Core prices
+     * held but too old to use.
      *
-     * @return array{prices: array<int, array{buy: ?float, sell: ?float}>, market: string, unanswered: int[], error: ?string}
+     * @return array{prices: array<int, array{buy: ?float, sell: ?float}>, market: string, unanswered: int[], stale: int[], error: ?string}
      */
     public function tryProvider(string $provider, BuybackSetting $setting, array $typeIds): array
     {
@@ -862,13 +897,14 @@ class PriceProviderService
         try {
             $answer = $this->fetchFrom($provider, $market, $this->cleanIds($typeIds), $setting);
         } catch (\Throwable $e) {
-            return ['prices' => [], 'market' => $market, 'unanswered' => [], 'error' => $e->getMessage()];
+            return ['prices' => [], 'market' => $market, 'unanswered' => [], 'stale' => [], 'error' => $e->getMessage()];
         }
 
         return [
             'prices' => $answer['prices'],
             'market' => $market,
             'unanswered' => $answer['unanswered'],
+            'stale' => $answer['stale'] ?? [],
             'error' => empty($answer['prices']) && $answer['errors'] > 0
                 ? ($answer['error'] ?? 'The provider did not answer')
                 : null,
