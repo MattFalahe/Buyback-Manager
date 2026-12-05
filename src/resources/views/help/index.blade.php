@@ -301,6 +301,14 @@
                             Change a webhook in place instead of deleting it and adding it again. Leave the URL blank
                             and the saved one stays.
                         </li>
+                        <li>
+                            <strong>Recent Dispatches has its own section.</strong> On Settings, below the Routing Map,
+                            each post names the webhook that sent it and the corporations that webhook covers.
+                        </li>
+                        <li>
+                            <strong>Notification Testing lists your webhooks.</strong> Diagnostic's Notification Testing
+                            tab showed none when opened from its tab.
+                        </li>
                     </ul>
                     <h5>Members and permissions</h5>
                     <ul>
@@ -808,7 +816,7 @@
                     <p>A webhook's mention holds a role, one member, or one of each. <em>Pick a role</em> lists the Discord roles your SeAT Discord integration knows. <em>Pick a member</em> <span class="bb-new-badge">New</span> lists the SeAT accounts SeAT Connector has linked to Discord, by main character. A role or member ID pasted on its own is read as a role.</p>
 
                     <h4>Pinging the seller <span class="bb-new-badge">New</span></h4>
-                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. Only a contract made by the main character of an active SeAT account linked to Discord pings anyone. One from an alt, or from a seller with no SeAT account or no Discord link, is posted as usual without the ping. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
+                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. The ping is that mention in the channel, so the seller needs to be able to see the channel; Buyback Manager never sends a direct message. Only a contract made by the main character of an active SeAT account linked to Discord pings anyone. One from an alt, or from a seller with no SeAT account or no Discord link, is posted as usual without the ping. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
 
                     <h4>Leaving details out <span class="bb-new-badge">New</span></h4>
                     <p>For a channel more people can read, tick what a webhook leaves out of every post it sends:</p>
@@ -821,7 +829,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-at"></i>
-                        <strong>The Routing Map:</strong> the Routing Map tab on the Settings page shows which webhook announces which category, who it mentions, whether it pings the seller and what it leaves out, so you can confirm coverage and spot gaps.
+                        <strong>The Routing Map:</strong> the Routing Map tab on the Settings page shows which webhook announces which category, who it mentions, whether it pings the seller and what it leaves out, so you can confirm coverage and spot gaps. Recent Dispatches, below it, lists the last 50 posts with the webhook and scope each came from and what Discord answered.
                     </div>
 
                     <div class="success-box">

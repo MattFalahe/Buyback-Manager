@@ -1620,14 +1620,19 @@ class DiagnosticController extends Controller
             ];
         })->all();
 
-        $recent = \BuybackManager\Models\BuybackNotificationLog::with('webhook')
+        $recent = \BuybackManager\Models\BuybackNotificationLog::with('webhook.corporation')
             ->where('sent_at', '>=', \Carbon\Carbon::now()->subDay())
             ->orderBy('sent_at', 'desc')
             ->limit(50)
             ->get()
             ->map(fn($row) => [
                 'sent_at' => (string) $row->sent_at,
-                'webhook_name' => $row->webhook->name ?? ('#' . $row->webhook_id),
+                'webhook_name' => $row->webhook->name ?? ('#' . $row->webhook_id . ', since deleted'),
+                'scope' => match (true) {
+                    $row->webhook === null => 'Unknown',
+                    $row->webhook->corporation_id === null => 'Global (all corps)',
+                    default => $row->webhook->corporation->name ?? ('Corp #' . $row->webhook->corporation_id),
+                },
                 'event_name' => $row->event_name,
                 'status' => $row->status,
                 'status_class' => $statusClass($row->status),

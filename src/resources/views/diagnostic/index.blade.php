@@ -663,7 +663,7 @@
             {{-- ============================================================
                  NOTIFICATION TESTING
                  ============================================================ --}}
-            <div class="diag-tab-pane" data-diag-pane="notification-testing">
+            <div class="diag-tab-pane" data-diag-pane="notification-testing" data-lazy="{{ $notificationTesting === null ? 'true' : 'false' }}">
 
                 <div class="diag-tab-intro">
                     <p>
@@ -775,6 +775,7 @@
                                     <tr>
                                         <th>When</th>
                                         <th>Webhook</th>
+                                        <th>Scope</th>
                                         <th>Event</th>
                                         <th>Status</th>
                                         <th>Error</th>
@@ -785,6 +786,7 @@
                                         <tr class="row-{{ $row['status_class'] }}">
                                             <td>{{ $row['sent_at'] }}</td>
                                             <td>{{ $row['webhook_name'] }}</td>
+                                            <td>{{ $row['scope'] }}</td>
                                             <td><code style="font-size:0.78rem;">{{ $row['event_name'] }}</code></td>
                                             <td>
                                                 <span class="diag-badge {{ $row['status_class'] }}">{{ $row['status'] }}</span>

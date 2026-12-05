@@ -112,12 +112,14 @@ Manager Core needs nothing. Its pricing preference and item subscriptions for Bu
 - The permissions say what they now grant. `settings` is called Manage Buyback Programmes, since it reaches only the programmes an admin names you a manager of.
 - Buyback Manager announces itself to Manager Core. With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Buyback Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
 - Every page except Settings, Appraisal, Help and Diagnostic sits in a dark page body with a tab naming the page, as the other plugins' pages do.
+- Recent dispatches moved from Discord Webhooks to a Settings section of its own, and names each post's webhook and the corporations it covers instead of a webhook number. Diagnostic's list of the last day's dispatches names the scope too.
 - Every page has a class of its own on `.buyback-manager-wrapper` for custom CSS, such as `.statistics-page` or `.my-buybacks-page`. Help's Custom Styling lists them. The two classes 1.0.0 had, `.bb-settings-page` and `.bb-contract-page`, are still there.
 
 ### Fixed
 - Settings failed with "Undefined variable $hubMarkets" for a manager who is not an admin while Manager Core had markets set up.
 - The four summary tiles on Statistics showed as plain text with no box, because the stylesheet had no rules for them.
 - Test Connection reported a working Manager Core as failed when Manager Core held no Tritanium price, which it keeps only when a programme's rules or quotes name Tritanium. The test now also reads the items Buyback has Manager Core keep at that market, and a provider that answers without a price shows a note instead of a failure. Only prices too old to use still fail, since they mean Manager Core's price refresh has stopped.
+- Diagnostic's Notification Testing tab showed no webhooks and no dispatches when opened from its tab, because its data was only read when the page was loaded on that tab. It now loads like the other tabs that fill on demand.
 
 ## [1.0.0] - 2026-12-01 - The Ecosystem Era: Fair Trade
 

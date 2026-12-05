@@ -115,7 +115,7 @@ class SettingsController extends Controller
             ->get();
         $allCategories = \BuybackManager\Models\BuybackWebhook::ALL_CATEGORIES;
         // A global webhook's posts are about every corporation's contracts.
-        $recentLog = \BuybackManager\Models\BuybackNotificationLog::query()
+        $recentLog = \BuybackManager\Models\BuybackNotificationLog::with('webhook.corporation')
             ->when(! $managesEveryCorporation, fn ($query) => $query->whereIn(
                 'webhook_id', $webhooks->whereNotNull('corporation_id')->pluck('id')->all()
             ))

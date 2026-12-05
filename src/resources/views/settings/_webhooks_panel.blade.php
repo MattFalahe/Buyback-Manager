@@ -6,7 +6,7 @@
 
     Expects (from SettingsController::index):
       $webhooks, $scopeCorporations (the programmes this user manages),
-      $allCategories, $recentLog,
+      $allCategories,
       $roleProviderAvailable, $roleProviderLabel, $roleLookup,
       $memberProviderAvailable, $memberLookup,
       $managesEveryCorporation (global webhooks are an admin's)
@@ -263,8 +263,8 @@
                     </div>
                 </div>
                 <small class="text-muted">
-                    Optional. A post on a category ticked here also mentions the seller's Discord account, on the
-                    categories this webhook announces. Only a contract made by the main character of a SeAT account
+                    Optional. A post on a category ticked here also mentions the seller's Discord account in this
+                    channel, on the categories this webhook announces. It is never a direct message. Only a contract made by the main character of a SeAT account
                     linked to Discord pings anyone. One from an alt, or from someone SeAT does not know, is posted
                     without the ping.
                     @unless($memberProviderAvailable ?? false)
@@ -369,54 +369,3 @@
 })(jQuery);
 </script>
 @endpush
-
-{{-- Recent dispatch log --}}
-<div class="card card-dark">
-    <div class="card-header">
-        <h3 class="card-title"><i class="fa fa-history"></i> Recent dispatches</h3>
-    </div>
-    <div class="card-body">
-        @if($recentLog->isEmpty())
-            <p class="text-muted" style="font-style:italic;">
-                No webhook dispatches yet. Trigger a test event via the flask icon above.
-            </p>
-        @else
-            <table class="table table-bb-styled table-compact">
-                <thead>
-                    <tr>
-                        <th>When</th>
-                        <th>Webhook</th>
-                        <th>Event</th>
-                        <th>Status</th>
-                        <th>Error</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($recentLog as $row)
-                        @php
-                            $statusClass = match($row->status) {
-                                'sent' => 'success',
-                                'rate_limited' => 'warning',
-                                'failed' => 'danger',
-                                default => 'secondary',
-                            };
-                        @endphp
-                        <tr>
-                            <td>{{ $row->sent_at }}</td>
-                            <td>#{{ $row->webhook_id }}</td>
-                            <td title="{{ $row->event_name }}">
-                                @php $bbCol = \BuybackManager\Models\BuybackWebhook::eventColor($row->event_name); @endphp
-                                <span class="bb-cat-badge"
-                                      style="background:{{ $bbCol }}22; color:{{ $bbCol }}; border-color:{{ $bbCol }}66;">
-                                    {{ \BuybackManager\Models\BuybackWebhook::eventLabel($row->event_name) }}
-                                </span>
-                            </td>
-                            <td><span class="badge badge-{{ $statusClass }}">{{ $row->status }}</span></td>
-                            <td><small class="text-muted">{{ \Illuminate\Support\Str::limit($row->error ?? '', 80) }}</small></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        @endif
-    </div>
-</div>

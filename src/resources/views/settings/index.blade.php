@@ -136,6 +136,11 @@
                                 <i class="fa fa-project-diagram"></i> Routing Map
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-tab="dispatches">
+                                <i class="fa fa-history"></i> Recent Dispatches
+                            </a>
+                        </li>
 
                         <li class="nav-header" style="margin-top:0.4rem;">Reference</li>
                         <li class="nav-item">
@@ -856,6 +861,13 @@
                  ============================================================ --}}
             <div class="settings-section" data-section="routing-map">
                 @include('buyback-manager::settings._routing_map')
+            </div>
+
+            {{-- ============================================================
+                 TAB: RECENT DISPATCHES
+                 ============================================================ --}}
+            <div class="settings-section" data-section="dispatches">
+                @include('buyback-manager::settings._recent_dispatches')
             </div>
 
             {{-- ============================================================

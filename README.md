@@ -87,8 +87,8 @@ Pick who receives the contracts, matching EVE's own visibility rules:
 
 ### 🔔 Discord notifications
 - Per-corporation or global webhooks with eight subscribable categories, including Pricing problems and Contract feed, which warns when SeAT can no longer read the contracts made to your target.
-- A role, a member, or one of each to mention, picked from your SeAT Discord integration, plus a Routing Map that shows which webhook announces which category and who it mentions.
-- With SeAT Connector installed, a webhook can also ping the seller on the contract categories you tick. Only a contract from the main character of a member linked to Discord pings anyone; one from an alt or from someone not in SeAT posts without the ping.
+- A role, a member, or one of each to mention, picked from your SeAT Discord integration, plus a Routing Map that shows which webhook announces which category and who it mentions, and a Recent Dispatches list naming the webhook and scope behind each post.
+- With SeAT Connector installed, a webhook can also ping the seller on the contract categories you tick, by mentioning them in the channel post. Buyback Manager never sends a direct message. Only a contract from the main character of a member linked to Discord pings anyone; one from an alt or from someone not in SeAT posts without the ping.
 - Each webhook can leave prices, review flags, the seller's character, or the key, market and send-to out of its posts, and can be edited in place.
 - De-duplicated and rate-limited delivery, and a contract's first sighting fires exactly one of matched, needs review or key did not resolve. No double pings.
 
