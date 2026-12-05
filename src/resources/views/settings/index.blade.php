@@ -142,6 +142,13 @@
                             </a>
                         </li>
 
+                        <li class="nav-header" style="margin-top:0.4rem;">Plugin-wide</li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-tab="features">
+                                <i class="fa fa-toggle-on"></i> Features
+                            </a>
+                        </li>
+
                         <li class="nav-header" style="margin-top:0.4rem;">Reference</li>
                         <li class="nav-item">
                             <a href="#" class="nav-link" data-tab="help">
@@ -276,6 +283,7 @@
                                                     data-seller-alliance-id="{{ $setting->seller_alliance_id }}"
                                                     data-member-bonus="{{ number_format($setting->memberBonus(), 2, '.', '') }}"
                                                     data-open-in-game="{{ $setting->open_in_game ? 1 : 0 }}"
+                                                    data-seller-dm-categories="{{ json_encode(array_values($setting->seller_dm_categories ?? [])) }}"
                                                     data-auto-nudge-hours="{{ $setting->auto_nudge_hours ?? 48 }}"
                                                     data-appraisal-item-retention-days="{{ $setting->appraisal_item_retention_days ?? 14 }}"
                                                     data-appraisal-retention-days="{{ $setting->appraisal_retention_days ?? 180 }}">
@@ -421,7 +429,7 @@
                                 </div>
                                 <div class="col-md-9">
                                     <div class="form-group">
-                                        <label>Open in game</label>
+                                        <label>Open in game @include('buyback-manager::settings._plugin_needs', ['need' => null, 'switch' => \BuybackManager\Services\Features::OPEN_IN_GAME])</label>
                                         <div class="checkbox" style="margin-top:0;">
                                             <label>
                                                 <input type="checkbox" name="open_in_game" value="1">
@@ -430,6 +438,12 @@
                                         </div>
                                         @include('buyback-manager::settings._open_in_game_status')
                                     </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    @include('buyback-manager::settings._seller_dm_events')
                                 </div>
                             </div>
 
@@ -548,7 +562,7 @@
 
                             {{-- Pricing Provider --}}
                             <hr>
-                            <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider</h5>
+                            <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider @include('buyback-manager::settings._plugin_needs', ['need' => $pluginNeeds['mc-pricing'] ?? null])</h5>
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
@@ -849,8 +863,9 @@
             <div class="settings-section" data-section="webhooks">
                 <div class="alert alert-info">
                     <strong><i class="fa fa-info-circle"></i> Routing model:</strong>
-                    BB routes notifications to <em>channels via webhooks</em>, never to individual users.
-                    The knobs are category routing, role mentions, and per-corp webhook scoping.
+                    BB routes notifications to <em>channels via webhooks</em>, not to individual users.
+                    The knobs are category routing, role mentions, and per-corp webhook scoping. The one exception is
+                    Seller DMs on the <a href="#" class="js-goto-features">Features</a> tab, which tell a seller about their own contract.
                     See the <a href="#" class="js-goto-routing-map">Routing Map</a> for a resolved view of who gets pinged for what.
                 </div>
                 @include('buyback-manager::settings._webhooks_panel')
@@ -871,6 +886,13 @@
             </div>
 
             {{-- ============================================================
+                 TAB: FEATURES (master switches)
+                 ============================================================ --}}
+            <div class="settings-section" data-section="features">
+                @include('buyback-manager::settings._features_panel')
+            </div>
+
+            {{-- ============================================================
                  TAB: HELP & INFO
                  ============================================================ --}}
             <div class="settings-section" data-section="help">
@@ -886,6 +908,7 @@
                             <li><strong>The seller creates the EVE contract</strong> to the configured target, sets the price to the quoted value, and pastes the key into the contract Description.</li>
                             <li><strong>BB matches the contract</strong> to the appraisal within 15 minutes (sync cycle), compares what was asked against what was quoted, and flags anything that does not line up.</li>
                             <li><strong>Discord webhooks fire</strong> for the categories you configured: matched, needs review, completed, cancelled, and so on.</li>
+                            <li><strong>The seller hears too</strong>, if you want: a webhook can ping them in its channel, and with Seller DMs on in the Features tab a programme can message them in private. Both need SeAT Connector, and only reach sellers who linked Discord there.</li>
                         </ol>
                         <div class="alert alert-info" style="margin-top:1rem;">
                             <strong><i class="fa fa-shield-alt"></i> Contract target options:</strong>
@@ -985,7 +1008,7 @@
                         </div>
                         <div class="col-md-9">
                             <div class="form-group">
-                                <label>Open in game</label>
+                                <label>Open in game @include('buyback-manager::settings._plugin_needs', ['need' => null, 'switch' => \BuybackManager\Services\Features::OPEN_IN_GAME])</label>
                                 <div class="checkbox" style="margin-top:0;">
                                     <label>
                                         <input type="checkbox" name="open_in_game" id="edit_open_in_game" value="1">
@@ -994,6 +1017,11 @@
                                 </div>
                                 @include('buyback-manager::settings._open_in_game_status')
                             </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            @include('buyback-manager::settings._seller_dm_events')
                         </div>
                     </div>
                     <div class="row bb-target-player-fields" style="display:none;">
@@ -1094,7 +1122,7 @@
                     </div>
 
                     <hr>
-                    <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider</h5>
+                    <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider @include('buyback-manager::settings._plugin_needs', ['need' => $pluginNeeds['mc-pricing'] ?? null])</h5>
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
@@ -1381,6 +1409,11 @@
             bbActivateTab('routing-map');
         });
 
+        $(document).on('click', '.js-goto-features', function (e) {
+            e.preventDefault();
+            bbActivateTab('features');
+        });
+
         // ============================================================
         // Populate edit modal when the edit button is clicked
         // ============================================================
@@ -1414,6 +1447,10 @@
             $('#edit_seller_alliance_id').val((btn.data('seller-alliance-id') || '').toString());
             $('#edit_member_bonus').val(btn.data('member-bonus') ?? '0.00');
             $('#edit_open_in_game').prop('checked', btn.data('open-in-game') == 1);
+            const dmCats = btn.data('seller-dm-categories') || [];
+            $('#editSettingModal .bb-dm-cat').each(function () {
+                $(this).prop('checked', dmCats.indexOf($(this).val()) !== -1);
+            });
             $('#edit_max_deviation_percent').val(btn.data('max-deviation-percent') || '1.00');
             $('#edit_thin_market_guard_percent').val(btn.data('thin-market-guard-percent') ?? '10.00');
             $('#edit_appraisal_stale_hours').val(btn.data('appraisal-stale-hours') || 48);

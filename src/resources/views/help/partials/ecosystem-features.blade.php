@@ -29,6 +29,13 @@
             'without' => 'Until then, posts mention the webhook\'s role alone.',
             'new' => true,
         ],
+        'seller-dms' => [
+            'icon' => 'fa-envelope',
+            'title' => 'Message the seller',
+            'text' => 'A programme can send the seller a private Discord message about their contract, through SeAT Connector\'s Discord bot, on the events it ticks: received, being checked, completed and so on. It reaches sellers who linked Discord in SeAT Connector, and an admin switches it on for every programme on the Features tab in Settings.',
+            'without' => 'Until then, sellers hear only through a webhook\'s ping in its channel.',
+            'new' => true,
+        ],
         'member-names' => [
             'icon' => 'fa-user',
             'title' => 'Members picked by name',

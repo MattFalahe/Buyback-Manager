@@ -17,6 +17,7 @@ use BuybackManager\Models\BuybackProgrammeAccess;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Models\BuybackWebhook;
+use BuybackManager\Services\Features;
 use BuybackManager\Services\LocationResolver;
 use BuybackManager\Services\Pricing\PriceProviderService;
 use BuybackManager\Services\ProgrammeAccess;
@@ -331,6 +332,20 @@ class CorporationAccessTest extends TestCase
         $settings->destroy($this->admin(), $this->alt->id);
         $this->assertSame([self::MAIN], BuybackSetting::pluck('corporation_id')->all());
         $this->assertSame([$this->main->id], BuybackProgrammeAccess::pluck('setting_id')->all(), 'the deleted programme\'s names go with it');
+    }
+
+    public function test_only_an_admin_flips_a_feature_switch(): void
+    {
+        $this->nameOn($this->main, BuybackProgrammeAccess::MANAGER, BuybackProgrammeAccess::USER, self::OWNER);
+        Features::forget();
+        $switching = $this->request(self::OWNER, 'buyback-manager.settings');
+        $switching->merge(['feature' => Features::OPEN_IN_GAME, 'enabled' => 0]);
+
+        $this->assertDenied(
+            fn () => (new SettingsController(new PriceProviderService()))->updateFeature($switching),
+            'a manager switching a feature off for every programme'
+        );
+        $this->assertTrue(Features::switchedOn(Features::OPEN_IN_GAME));
     }
 
     public function test_deleting_a_programme_takes_everything_keyed_to_it(): void

@@ -24,7 +24,7 @@
             'icon' => 'fa-plug',
             'url' => 'https://github.com/zenobio93/seat-connector',
             'text' => 'Links SeAT to your Discord server: it knows its roles, and which Discord account belongs to which SeAT account.',
-            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention, as SeAT Broadcast or the older Warlof Discord connector also can. Only SeAT Connector knows whose Discord account is whose, so it alone lets a webhook ping the seller and lists members to pick from.',
+            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention, as SeAT Broadcast or the older Warlof Discord connector also can. Only SeAT Connector knows whose Discord account is whose, so it alone lets a webhook ping the seller and lists members to pick from. With its Discord bot set up, it also carries the direct messages a programme sends the seller.',
         ],
     ];
     $groups = [

@@ -80,3 +80,69 @@
         @endif
     </div>
 </div>
+
+{{-- Direct messages to sellers, when Seller DMs are on or have been: the last
+     50, newest first. Expects $recentDms, $dmSellers and $features. A seller
+     Discord refused is normal, so it is grey, not red. --}}
+@if(($features['seller-dms']['switched_on'] ?? false) || $recentDms->isNotEmpty())
+<div class="card card-dark">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fa fa-envelope"></i> Direct messages to sellers</h3>
+    </div>
+    <div class="card-body">
+        <p class="text-muted">
+            The last 50 messages SeAT Connector's Discord bot was asked to send a seller, newest first. Only sellers linked
+            to Discord in SeAT Connector are listed; anyone else is skipped without a row.
+        </p>
+        @if($recentDms->isEmpty())
+            <p class="text-muted" style="font-style:italic;">
+                No direct messages yet. A programme sends them for the events ticked under Message the seller on Discord.
+            </p>
+        @else
+            <table class="table table-bb-styled table-compact">
+                <thead>
+                    <tr>
+                        <th>When</th>
+                        <th>Seller</th>
+                        <th>Contract</th>
+                        <th>Event</th>
+                        <th>Status</th>
+                        <th>Note</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($recentDms as $dm)
+                        @php
+                            $dmClass = match($dm->status) {
+                                'sent' => 'success',
+                                'failed' => 'danger',
+                                'pending' => 'info',
+                                default => 'secondary',
+                            };
+                            $dmCol = \BuybackManager\Models\BuybackWebhook::eventColor($dm->event_name);
+                        @endphp
+                        <tr>
+                            <td>{{ $dm->sent_at ?? $dm->created_at }}</td>
+                            <td>{{ $dmSellers[$dm->character_id] ?? ('Character #' . $dm->character_id) }}</td>
+                            <td>{{ $dm->contract_id }}</td>
+                            <td title="{{ $dm->event_name }}">
+                                <span class="bb-cat-badge"
+                                      style="background:{{ $dmCol }}22; color:{{ $dmCol }}; border-color:{{ $dmCol }}66;">
+                                    {{ \BuybackManager\Models\BuybackWebhook::eventLabel($dm->event_name) }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge badge-{{ $dmClass }}">{{ $dm->status }}</span>
+                                @if($dm->attempts > 1)
+                                    <small class="text-muted d-block">{{ $dm->attempts }} tries</small>
+                                @endif
+                            </td>
+                            <td><small class="text-muted">{{ \Illuminate\Support\Str::limit($dm->error ?? '', 100) }}</small></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        @endif
+    </div>
+</div>
+@endif

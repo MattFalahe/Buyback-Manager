@@ -86,6 +86,7 @@ class BuybackSetting extends Model
         'member_scope',
         'member_bonus',
         'open_in_game',
+        'seller_dm_categories',
         'max_deviation_percent',
         'thin_market_guard_percent',
         'appraisal_stale_hours',
@@ -133,6 +134,7 @@ class BuybackSetting extends Model
         'seller_alliance_id' => 'integer',
         'member_bonus' => 'decimal:2',
         'open_in_game' => 'boolean',
+        'seller_dm_categories' => 'array',
         'max_deviation_percent' => 'decimal:2',
         'thin_market_guard_percent' => 'decimal:2',
         'appraisal_stale_hours' => 'integer',
@@ -460,6 +462,17 @@ class BuybackSetting extends Model
     public static function contractPrice(float $isk): string
     {
         return number_format(max(0.0, $isk), 2, '.', '');
+    }
+
+    /**
+     * Whether this programme sends the seller a direct message for this
+     * contract category. The Seller DMs switch on the Features tab has to be
+     * on as well.
+     */
+    public function dmsSellerFor(string $category): bool
+    {
+        return in_array($category, BuybackWebhook::SELLER_CATEGORIES, true)
+            && in_array($category, $this->seller_dm_categories ?? [], true);
     }
 
     // ------------------------------------------------------------

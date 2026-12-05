@@ -180,7 +180,9 @@
                 </small>
             </div>
             <div class="form-group">
-                <label for="wh_role_mention">Role / member mention</label>
+                <label for="wh_role_mention">Role / member mention
+                    @include('buyback-manager::settings._plugin_needs', ['need' => ['badges' => array_merge($pluginNeeds['role-names']['badges'] ?? [], $pluginNeeds['member-names']['badges'] ?? [])]])
+                </label>
                 <div class="bb-role-input-group">
                     <input type="text" name="role_mention" id="wh_role_mention" class="form-control"
                            placeholder="Paste a role ID, <@&123...>, or <@456...>" maxlength="50">
@@ -244,7 +246,9 @@
                 </small>
             </div>
             <div class="form-group">
-                <label>Ping the seller</label>
+                <label>Ping the seller
+                    @include('buyback-manager::settings._plugin_needs', ['need' => $pluginNeeds['seller-pings'] ?? null, 'switch' => 'seller-pings'])
+                </label>
                 <div style="border:1px solid var(--bb-border, #2b3038); border-radius:8px; padding:12px 14px; margin-bottom:8px; background:var(--bb-dark-card, rgba(255,255,255,0.02));">
                     <div class="row">
                         @foreach(\BuybackManager\Models\BuybackWebhook::SELLER_CATEGORIES as $cat)
@@ -264,7 +268,7 @@
                 </div>
                 <small class="text-muted">
                     Optional. A post on a category ticked here also mentions the seller's Discord account in this
-                    channel, on the categories this webhook announces. It is never a direct message. A contract from any character on a SeAT account
+                    channel, on the categories this webhook announces. It is not a direct message: Seller DMs on the Features tab do that. A contract from any character on a SeAT account
                     linked to Discord pings that account, alts included, so this channel learns whose alt it was
                     unless the seller's character is left out below. One from someone SeAT does not know is posted
                     without the ping.
@@ -272,6 +276,10 @@
                         <br><strong>SeAT Connector is not installed</strong>, so no seller can be found yet and these
                         posts go out without the ping.
                     @endunless
+                    @if(($memberProviderAvailable ?? false) && ! ($features['seller-pings']['switched_on'] ?? true))
+                        <br><strong>Seller pings are switched off on the Features tab</strong>, so these posts go out
+                        without the ping until an admin switches them back on.
+                    @endif
                 </small>
             </div>
             <div class="form-group">

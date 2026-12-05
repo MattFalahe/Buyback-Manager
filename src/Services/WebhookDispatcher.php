@@ -60,6 +60,12 @@ class WebhookDispatcher
 
     private const HTTP_TIMEOUT = 10;
 
+    /** The category an event is heard under, or null for one that has none. */
+    public static function categoryFor(string $eventName): ?string
+    {
+        return self::EVENT_TO_CATEGORY[$eventName] ?? null;
+    }
+
     /**
      * Soft cap on posts per webhook per minute. Discord's documented
      * limit is 30/min; we throttle at 25 to leave headroom for concurrent
@@ -344,8 +350,8 @@ class WebhookDispatcher
      */
     protected function sellerMention(string $eventName, array $payload, BuybackWebhook $webhook): ?string
     {
-        $category = self::EVENT_TO_CATEGORY[$eventName] ?? null;
-        if ($category === null || ! $webhook->pingsSellerFor($category)) {
+        $category = self::categoryFor($eventName);
+        if ($category === null || ! $webhook->pingsSellerFor($category) || ! Features::enabled(Features::SELLER_PINGS)) {
             return null;
         }
 

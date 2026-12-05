@@ -88,7 +88,9 @@ Pick who receives the contracts, matching EVE's own visibility rules:
 ### 🔔 Discord notifications
 - Per-corporation or global webhooks with eight subscribable categories, including Pricing problems and Contract feed, which warns when SeAT can no longer read the contracts made to your target.
 - A role, a member, or one of each to mention, picked from your SeAT Discord integration, plus a Routing Map that shows which webhook announces which category and who it mentions, and a Recent Dispatches list naming the webhook and scope behind each post.
-- With SeAT Connector installed, a webhook can also ping the seller on the contract categories you tick, by mentioning them in the channel post. Buyback Manager never sends a direct message. A contract from any character on a member's account linked to Discord pings them, alts included; one from someone not in SeAT posts without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not.
+- With SeAT Connector installed, a webhook can also ping the seller on the contract categories you tick, by mentioning them in the channel post. A contract from any character on a member's account linked to Discord pings them, alts included; one from someone not in SeAT posts without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not.
+- With SeAT Connector's Discord bot set up, a programme can also send the seller a direct message about their own contract, on the events it ticks. The message names Buyback Manager and your SeAT, carries the seller's own figures and what happens next, and goes through SeAT Connector's bot, whose token Buyback Manager never reads. Sellers not linked to Discord are skipped quietly. It stays off until an admin switches it on.
+- A Features tab in Settings holds master switches for seller messages, seller pings and Open in game, and every setting that needs another plugin says whether this server has it.
 - Each webhook can leave prices, review flags, the seller's character, or the key, market and send-to out of its posts, and can be edited in place.
 - De-duplicated and rate-limited delivery, and a contract's first sighting fires exactly one of matched, needs review or key did not resolve. No double pings.
 
@@ -110,7 +112,7 @@ Pick who receives the contracts, matching EVE's own visibility rules:
 - Health Checks shows how each corporation's price provider last answered, and Settings Health lists any provider or fallback that cannot run.
 - The Contract Trace tab walks a single contract through the whole pipeline, with its asked price, the difference from the quote, whether the price check applies to it, and its review flags.
 - Health Checks also lists each programme's member bonus, and says whether Open in game can work: whether SeAT lists the scope, whether its default profile asks for it, and how many characters hold it.
-- Health Checks shows which webhooks ping the seller and on which categories, and warns while SeAT Connector is missing or no member has linked a Discord account, since no seller can be pinged then.
+- Health Checks shows which webhooks ping the seller and on which categories, and warns while SeAT Connector is missing or no member has linked a Discord account, since no seller can be pinged then. A Seller DMs check does the same for direct messages, with how the last week's went.
 
 ### 📖 In-app help
 - A full Help & Documentation page in the sidebar covering every surface above.
@@ -127,7 +129,7 @@ Pick who receives the contracts, matching EVE's own visibility rules:
 | SeAT | ^5.0 (`eveseat/web`, `eveseat/services`) |
 | Laravel | ^10.0 |
 | Manager Core | Optional, 1.2.0 or later (`mattfalahe/manager-core`) |
-| SeAT Connector | Optional, for seller pings and picking members to mention (`warlof/seat-connector`) |
+| SeAT Connector | Optional, for seller pings and picking members to mention (`warlof/seat-connector`), and with its Discord driver's bot set up, for direct messages to sellers |
 
 ---
 
@@ -171,7 +173,7 @@ The sidebar entry and permissions register on their own.
 2. Choose a **contract target** (My Corporation, a specific corporation, or a specific player).
 3. Pick a **pricing provider** and set the base percentage (default 90%).
 4. Optionally name your members and a member bonus under **Sellers and member rates**, and turn on **Open in game**.
-5. Optionally add **pricing rules**, **locations**, and a **Discord webhook**.
+5. Optionally add **pricing rules**, **locations**, and a **Discord webhook**. To message sellers on Discord, switch on **Seller DMs** on the **Features** tab and tick the events in the programme's settings.
 6. Enable the setting, then run an **Appraisal** to confirm prices and that you get a key back.
 
 > **Player target mode** reads a personal contract feed, so the designated character must be registered in SeAT with a token carrying the `read_character_contracts` scope.

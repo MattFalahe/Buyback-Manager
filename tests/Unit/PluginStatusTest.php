@@ -106,6 +106,66 @@ class PluginStatusTest extends TestCase
         }
     }
 
+    public function test_seller_messages_need_seat_connector_and_its_bot(): void
+    {
+        $none = PluginStatus::resolve(self::NONE)['features']['seller-dms'];
+        $this->assertSame(['yellow', 'SeAT Connector and Discord bot'], [$none['state'], $none['needs']]);
+
+        $noBot = PluginStatus::resolve(['seat-connector' => true] + self::NONE)['features']['seller-dms'];
+        $this->assertSame(['yellow', 'Discord bot', 'SeAT Connector'], [$noBot['state'], $noBot['needs'], $noBot['using']]);
+
+        $both = PluginStatus::resolve(['seat-connector' => true, 'discord-bot' => true] + self::NONE)['features']['seller-dms'];
+        $this->assertSame(['on', 'SeAT Connector and Discord bot'], [$both['state'], $both['using']]);
+    }
+
+    public function test_settings_badges_name_each_plugin_a_feature_needs_and_whether_it_is_here(): void
+    {
+        $none = PluginStatus::featureBadges(self::NONE);
+        $this->assertSame(['Manager Core: not detected/warning'], self::labels($none['mc-pricing']['badges']));
+        $this->assertSame(['Manager Core: not detected/danger', 'HR Manager: not detected/warning'], self::labels($none['hr-credit']['badges']));
+        $this->assertSame(['SeAT Broadcast or SeAT Connector: not detected/warning'], self::labels($none['role-names']['badges']));
+        $this->assertSame('None of these is installed on this server. Any one of them is enough.', $none['role-names']['badges'][0]['title']);
+        $this->assertSame(['SeAT Connector: not detected/warning', 'Discord bot: not set up/warning'], self::labels($none['seller-dms']['badges']));
+        $this->assertStringContainsString('no Discord bot set up', $none['seller-dms']['badges'][1]['title']);
+        $this->assertSame('red', $none['hr-credit']['state']);
+
+        $connector = PluginStatus::featureBadges(['seat-connector' => true] + self::NONE);
+        $this->assertSame(['SeAT Connector: detected/success'], self::labels($connector['role-names']['badges']));
+        $this->assertSame(['SeAT Connector: detected/success'], self::labels($connector['seller-pings']['badges']));
+        $this->assertSame('on', $connector['seller-pings']['state']);
+        $this->assertSame(['SeAT Connector: detected/success', 'Discord bot: not set up/warning'], self::labels($connector['seller-dms']['badges']));
+        $this->assertSame('yellow', $connector['seller-dms']['state']);
+
+        $all = PluginStatus::featureBadges(['seat-connector' => true, 'discord-bot' => true, 'seat-broadcast' => true, 'warlof-discord' => true] + self::NONE);
+        $this->assertSame(
+            ['SeAT Broadcast: detected/success', 'SeAT Connector: detected/success', 'Warlof Discord: detected/success'],
+            self::labels($all['role-names']['badges']),
+            'every source found is named'
+        );
+        $this->assertSame(['SeAT Connector: detected/success', 'Discord bot: set up/success'], self::labels($all['seller-dms']['badges']));
+        $this->assertSame('on', $all['seller-dms']['state']);
+    }
+
+    public function test_a_manager_core_too_old_to_use_says_so_on_its_settings_badge(): void
+    {
+        $note = 'Manager Core 1.1.0 is installed, but Buyback Manager needs 1.2.0 or later, so it works without it until Manager Core is updated.';
+        $old = PluginStatus::featureBadges(self::NONE, $note);
+
+        $this->assertSame(['Manager Core: too old/warning'], self::labels($old['mc-pricing']['badges']));
+        $this->assertSame($note, $old['mc-pricing']['badges'][0]['title']);
+        $this->assertSame(['Manager Core: too old/danger', 'HR Manager: not detected/warning'], self::labels($old['hr-credit']['badges']));
+        $this->assertSame(['SeAT Broadcast or SeAT Connector: not detected/warning'], self::labels($old['role-names']['badges']), 'only Manager Core is too old');
+    }
+
+    public function test_a_settings_badge_for_a_connection_not_built_yet_says_coming_soon(): void
+    {
+        $plugins = ['seat-connector' => ['ready' => false] + PluginStatus::PLUGINS['seat-connector']] + PluginStatus::PLUGINS;
+        $badges = PluginStatus::featureBadges(['seat-connector' => true] + self::NONE, null, $plugins);
+
+        $this->assertSame(['SeAT Connector: coming soon/secondary'], self::labels($badges['seller-pings']['badges']));
+        $this->assertSame(['SeAT Broadcast: not detected/warning'], self::labels($badges['role-names']['badges']), 'the sources that are ready are still named');
+    }
+
     public function test_warlof_is_found_but_not_listed(): void
     {
         $this->assertSame(

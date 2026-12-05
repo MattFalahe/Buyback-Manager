@@ -287,6 +287,19 @@
                             See <a href="#notifications" data-goto="notifications">Discord Notifications</a>.
                         </li>
                         <li>
+                            <strong>Message the seller.</strong> <span class="bb-new-badge">New</span>
+                            With SeAT Connector's Discord bot set up, a programme can send the seller a private message
+                            about their contract on the events you tick in its settings, once an admin switches Seller DMs
+                            on. It reaches sellers who linked Discord in SeAT Connector; nobody else is messaged.
+                            See <a href="#notifications" data-goto="notifications">Discord Notifications</a>.
+                        </li>
+                        <li>
+                            <strong>Features tab.</strong> <span class="bb-new-badge">New</span>
+                            Settings has master switches for Seller DMs, seller pings and Open in game, for every
+                            programme at once. Each setting that needs another plugin now carries a badge saying whether
+                            this server has it.
+                        </li>
+                        <li>
                             <strong>Pick a member.</strong> <span class="bb-new-badge">New</span>
                             A webhook's mention holds a role, one member, or one of each. Pick a member from the
                             accounts SeAT Connector has linked to Discord, listed by main character.
@@ -755,7 +768,7 @@
                         <li><strong>Alts are linked again.</strong> A character linked while signed in gets the scopes of the account's main, so link an alt again after the main has logged in.</li>
                     </ol>
                     <table class="plugin-info-table">
-                        <tr><td>No button</td><td>Open in game is off for that contract's programme.</td></tr>
+                        <tr><td>No button</td><td>Open in game is off for that contract's programme, or switched off for every programme on the Features tab in Settings.</td></tr>
                         <tr><td>Grey, with a yellow warning</td><td>It is on, but none of your logins holds the scope yet. Hover it to see why, and the banner above the list says what to do.</td></tr>
                         <tr><td>Working</td><td>One press sends the request and says which character it went to.</td></tr>
                     </table>
@@ -816,7 +829,16 @@
                     <p>A webhook's mention holds a role, one member, or one of each. <em>Pick a role</em> lists the Discord roles your SeAT Discord integration knows. <em>Pick a member</em> <span class="bb-new-badge">New</span> lists the SeAT accounts SeAT Connector has linked to Discord, by main character. A role or member ID pasted on its own is read as a role.</p>
 
                     <h4>Pinging the seller <span class="bb-new-badge">New</span></h4>
-                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. The ping is that mention in the channel, so the seller needs to be able to see the channel; Buyback Manager never sends a direct message. A contract from any character on an active SeAT account linked to Discord pings that account, alts included, while the character's token is still in SeAT. One from a seller with no SeAT account or no Discord link is posted as usual without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
+                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. The ping is that mention in the channel, so the seller needs to be able to see the channel; it is not a direct message, which is what Messaging the seller below does. A contract from any character on an active SeAT account linked to Discord pings that account, alts included, while the character's token is still in SeAT. One from a seller with no SeAT account or no Discord link is posted as usual without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not. Pricing problems and the contract feed are about no one seller, so they never ping one. An admin can switch seller pings off for every webhook at once in Settings, on the Features tab; each webhook keeps its ticks for when they come back on.</p>
+
+                    <h4>Messaging the seller <span class="bb-new-badge">New</span></h4>
+                    <p>A webhook can only post in its own channel. To tell a seller about their contract in private, Buyback Manager asks SeAT Connector's Discord bot to send them a direct message. It never reads the bot's token; SeAT Connector makes the call.</p>
+                    <ol class="step-by-step">
+                        <li><strong>An admin switches Seller DMs on</strong> in Settings, on the Features tab. It cannot be switched on until SeAT Connector is installed with its Discord bot set up, and the badges there say which is missing.</li>
+                        <li><strong>Each programme ticks its events</strong> under <em>Message the seller on Discord</em> in its settings: the same six contract categories a webhook can ping on. A programme starts with none ticked.</li>
+                    </ol>
+                    <p>The message names Buyback Manager and this SeAT, and says it came through SeAT Connector's bot. It carries the programme, the contract ID, the key, the quoted and asked price and what happens next, with a link to the quote page unless the programme hides its public page. Needs review tells the seller a director is checking it, never why. Each contract gets one message per event, however often it is synced.</p>
+                    <p>Selling needs no SeAT account, so most sellers cannot be reached this way, and that is fine: a seller with no SeAT account or no Discord link is skipped without a trace. A linked seller who takes no direct messages from the server is refused by Discord; Recent Dispatches in Settings lists it as refused and it is not tried again.</p>
 
                     <h4>Leaving details out <span class="bb-new-badge">New</span></h4>
                     <p>For a channel more people can read, tick what a webhook leaves out of every post it sends:</p>
@@ -1229,7 +1251,12 @@
 
                     <div class="faq-item">
                         <div class="faq-question"><span>Why was the seller not pinged?</span><i class="fas fa-chevron-down"></i></div>
-                        <div class="faq-answer">A seller is pinged when the webhook ticks <em>Ping the seller</em> for that category, SeAT Connector is installed, and the contract was made by any character on an active SeAT account linked to Discord, alts included. A contract from someone who is not in SeAT, or from a character whose token was removed, is posted without the ping on purpose, so nobody is pinged by a guess. Diagnostic &gt; Health Checks (Seller Pings) shows how many members are linked.</div>
+                        <div class="faq-answer">A seller is pinged when the webhook ticks <em>Ping the seller</em> for that category, SeAT Connector is installed, and the contract was made by any character on an active SeAT account linked to Discord, alts included. A contract from someone who is not in SeAT, or from a character whose token was removed, is posted without the ping on purpose, so nobody is pinged by a guess. Diagnostic &gt; Health Checks (Seller Pings) shows how many members are linked. Seller pings switched off on the Features tab in Settings also post without it.</div>
+                    </div>
+
+                    <div class="faq-item">
+                        <div class="faq-question"><span>Why did the seller not get a direct message?</span><i class="fas fa-chevron-down"></i></div>
+                        <div class="faq-answer">Seller DMs have to be switched on in Settings, on the Features tab, the programme has to tick that event under <em>Message the seller on Discord</em>, and the seller has to be on an active SeAT account linked to Discord in SeAT Connector. Recent Dispatches in Settings lists every message tried: <em>refused</em> means Discord would not deliver it, usually because the seller takes no direct messages from the server. Diagnostic &gt; Health Checks (Seller Dms) says what is missing.</div>
                     </div>
 
                     <div class="faq-item">

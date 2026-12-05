@@ -9,6 +9,7 @@ use BuybackManager\Models\BuybackContract;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Services\AppraisalRecordService;
+use BuybackManager\Services\Features;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\Pricing\PriceProviderService;
 use Illuminate\Http\Request;
@@ -322,6 +323,10 @@ class BuybackController extends Controller
             abort(403, 'You do not have access to this contract.');
         }
 
+        if (! Features::enabled(Features::OPEN_IN_GAME)) {
+            return response()->json(['ok' => false, 'message' => 'Open in game is switched off on the Features tab.'], 422);
+        }
+
         $enabled = BuybackSetting::where('corporation_id', $contract->corporation_id)->value('open_in_game');
         if (! $enabled) {
             return response()->json(['ok' => false, 'message' => 'Open in game is off for this programme.'], 422);
@@ -355,14 +360,15 @@ class BuybackController extends Controller
     /**
      * What the Open in game button and banner need: which programmes have it
      * on, the user's characters that can use it, and, when they have none,
-     * whether SeAT's default profile even asks for the scope.
+     * whether SeAT's default profile even asks for the scope. The Features
+     * switch turns it off for every programme at once.
      *
      * @param  array<int, int>  $corporationIds
      * @return array{corporations: array<int, true>, characters: array<int, string>, profile_asks: bool}
      */
     protected function openInGameState(Request $request, array $corporationIds, OpenInGame $openInGame): array
     {
-        $on = BuybackSetting::whereIn('corporation_id', $corporationIds)
+        $on = ! Features::enabled(Features::OPEN_IN_GAME) ? [] : BuybackSetting::whereIn('corporation_id', $corporationIds)
             ->where('open_in_game', true)
             ->pluck('corporation_id')
             ->mapWithKeys(fn ($id) => [(int) $id => true])

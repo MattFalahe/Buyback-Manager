@@ -154,4 +154,78 @@
         white-space: nowrap;
         border: 1px solid transparent;
     }
+
+    /* What a setting needs from other plugins, beside its label. The edit
+       modal is moved to <body>, outside the wrapper, so it is named too. */
+    .buyback-manager-wrapper .bb-plugin-needs,
+    #editSettingModal .bb-plugin-needs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-left: 6px;
+        vertical-align: middle;
+    }
+    .buyback-manager-wrapper .bb-plugin-needs .badge,
+    #editSettingModal .bb-plugin-needs .badge {
+        font-size: 11px;
+        font-weight: 600;
+        cursor: help;
+    }
+    #editSettingModal .bb-dimmed {
+        opacity: 0.55;
+    }
+
+    /* A programme's seller DM events, three to a row. */
+    .buyback-manager-wrapper .bb-dm-grid,
+    #editSettingModal .bb-dm-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px 12px;
+        margin-bottom: 6px;
+    }
+    .buyback-manager-wrapper .bb-dm-grid .checkbox + .checkbox,
+    #editSettingModal .bb-dm-grid .checkbox + .checkbox {
+        margin-top: 0;
+    }
+
+    /* Features tab: one box per master switch. */
+    .buyback-manager-wrapper .bb-feature {
+        border: 1px solid var(--bb-border, #2b3038);
+        border-radius: 8px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+        background: var(--bb-dark-card, rgba(255, 255, 255, 0.02));
+    }
+    .buyback-manager-wrapper .bb-feature-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 8px;
+    }
+    .buyback-manager-wrapper .bb-feature-head h5 {
+        margin: 0;
+    }
+    .buyback-manager-wrapper .bb-feature-head h5 .badge {
+        margin-left: 6px;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+    .buyback-manager-wrapper .bb-feature-needs {
+        margin-bottom: 8px;
+    }
+    .buyback-manager-wrapper .bb-feature-needs-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.7;
+        margin-right: 4px;
+    }
+    .buyback-manager-wrapper .bb-feature-needs .bb-plugin-needs {
+        margin-left: 0;
+    }
+    .buyback-manager-wrapper .bb-feature-body p {
+        margin-bottom: 6px;
+    }
 </style>

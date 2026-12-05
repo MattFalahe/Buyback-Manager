@@ -4,6 +4,7 @@ namespace BuybackManager\Http\Controllers;
 
 use BuybackManager\Http\Controllers\Traits\ScopesCorporationAccess;
 use BuybackManager\Integrations\ManagerCoreIntegration;
+use BuybackManager\Models\BuybackDirectMessage;
 use BuybackManager\Models\BuybackLocationRule;
 use BuybackManager\Models\BuybackPriceStatus;
 use BuybackManager\Models\BuybackPricingRule;
@@ -11,6 +12,8 @@ use BuybackManager\Models\BuybackProgrammeAccess;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Services\BuybackPublicService;
+use BuybackManager\Services\Ecosystem\PluginStatus;
+use BuybackManager\Services\Features;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\ProgrammeAccess;
 use BuybackManager\Services\TypeFinder;
@@ -19,6 +22,7 @@ use BuybackManager\Services\Pricing\Reprocessing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Seat\Eveapi\Models\Alliances\Alliance;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
@@ -40,6 +44,13 @@ class SettingsController extends Controller
         'appraisal_item_retention_days' => 14,
         'appraisal_retention_days' => 180,
         'member_bonus' => 0.00,
+    ];
+
+    /** The master switches as the Features tab names them. */
+    public const FEATURE_LABELS = [
+        Features::SELLER_DMS => 'Seller DMs',
+        Features::SELLER_PINGS => 'Seller pings in channel',
+        Features::OPEN_IN_GAME => 'Open in game',
     ];
 
     protected PriceProviderService $priceProvider;
@@ -134,6 +145,23 @@ class SettingsController extends Controller
         // Read once: whether SeAT asks for the scope, and how many hold it.
         $openInGame = (new OpenInGame())->status();
 
+        // What each feature that needs another plugin finds here, for the
+        // badges beside its settings, and the master switches.
+        $pluginNeeds = PluginStatus::forSettings();
+        $features = $this->featureSwitches($pluginNeeds);
+
+        // The last messages to sellers, for this user's programmes only.
+        $recentDms = Schema::hasTable('buyback_manager_direct_messages')
+            ? BuybackDirectMessage::query()
+                ->when(! $managesEveryCorporation, fn ($query) => $query->whereIn('corporation_id', $allowed))
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+            : collect();
+        $dmSellers = $recentDms->isEmpty() ? collect() : DB::table('character_infos')
+            ->whereIn('character_id', $recentDms->pluck('character_id')->unique()->all())
+            ->pluck('name', 'character_id');
+
         return view('buyback-manager::settings.index', compact(
             'openInGame',
             'settings',
@@ -156,8 +184,73 @@ class SettingsController extends Controller
             'managesEveryCorporation',
             'scopeCorporations',
             'access',
-            'roleOptions'
+            'roleOptions',
+            'pluginNeeds',
+            'features',
+            'recentDms',
+            'dmSellers'
         ));
+    }
+
+    /**
+     * Flip a master switch on the Features tab. Admin only, since a switch
+     * covers every programme. A feature whose plugin is missing cannot be
+     * switched on.
+     */
+    public function updateFeature(Request $request)
+    {
+        $this->authorizeAdmin($request, 'Only a Buyback Manager admin can switch features on or off.');
+
+        $validated = $request->validate([
+            'feature' => 'required|in:' . implode(',', array_keys(Features::DEFAULTS)),
+            'enabled' => 'required|boolean',
+        ]);
+
+        $on = (bool) $validated['enabled'];
+        $label = self::FEATURE_LABELS[$validated['feature']] ?? $validated['feature'];
+        $back = redirect()->to(route('buyback-manager.settings.index') . '#features');
+
+        if (! Features::set($validated['feature'], $on, $request->user()?->id)) {
+            return $back->with('error', $label . ' cannot be switched on until the plugins it needs are on this server.');
+        }
+
+        return $back->with('success', $label . ' switched ' . ($on ? 'on' : 'off') . ' for every programme.');
+    }
+
+    /**
+     * Each master switch: whether it is on, whether it can work here, what
+     * it needs, and who last set it.
+     *
+     * @param  array<string, array>  $pluginNeeds  from PluginStatus::forSettings()
+     */
+    protected function featureSwitches(array $pluginNeeds): array
+    {
+        $rows = Features::rows();
+        $setBy = DB::table('users')
+            ->whereIn('id', collect($rows)->pluck('updated_by')->filter()->unique()->all())
+            ->pluck('name', 'id');
+
+        $needs = [
+            Features::SELLER_DMS => $pluginNeeds['seller-dms'] ?? null,
+            Features::SELLER_PINGS => $pluginNeeds['seller-pings'] ?? null,
+            Features::OPEN_IN_GAME => null,
+        ];
+
+        $switches = [];
+        foreach (self::FEATURE_LABELS as $key => $label) {
+            $row = $rows[$key] ?? null;
+            $switches[$key] = [
+                'label' => $label,
+                'switched_on' => Features::switchedOn($key),
+                'available' => Features::available($key),
+                'default' => Features::DEFAULTS[$key],
+                'needs' => $needs[$key],
+                'set_by' => $row && $row->updated_by ? ($setBy[$row->updated_by] ?? null) : null,
+                'set_at' => $row?->updated_at,
+            ];
+        }
+
+        return $switches;
     }
 
     /**
@@ -240,6 +333,8 @@ class SettingsController extends Controller
             'seller_alliance_id' => 'nullable|integer|exists:alliances,alliance_id',
             'member_bonus' => 'nullable|numeric|min:0|max:' . BuybackSetting::MAX_MEMBER_PERCENTAGE,
             'open_in_game' => 'boolean',
+            'seller_dm_categories' => 'nullable|array',
+            'seller_dm_categories.*' => 'string|in:' . implode(',', \BuybackManager\Models\BuybackWebhook::SELLER_CATEGORIES),
             'max_deviation_percent' => 'nullable|numeric|min:0|max:100',
             'thin_market_guard_percent' => 'nullable|numeric|min:0|max:1000',
             'appraisal_stale_hours' => 'nullable|integer|min:1|max:720',
@@ -296,6 +391,17 @@ class SettingsController extends Controller
         $validated['enabled'] = $request->has('enabled');
         $validated['fallback_to_jita'] = $request->has('fallback_to_jita');
         $validated['open_in_game'] = $request->has('open_in_game');
+
+        // A form loaded before the boxes existed carries no marker, and
+        // leaves the saved events alone rather than clearing them.
+        if ($request->has('seller_dm_categories_shown')) {
+            $validated['seller_dm_categories'] = array_values(array_intersect(
+                \BuybackManager\Models\BuybackWebhook::SELLER_CATEGORIES,
+                (array) ($validated['seller_dm_categories'] ?? [])
+            ));
+        } else {
+            unset($validated['seller_dm_categories']);
+        }
 
         // Capture the previous state so we can detect provider transitions
         // and reconcile Manager Core. The add form can also land on an

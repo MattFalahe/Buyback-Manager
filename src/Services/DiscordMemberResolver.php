@@ -39,6 +39,19 @@ class DiscordMemberResolver
      */
     public static function mentionForCharacter(int $characterId): ?string
     {
+        $account = self::discordAccountForCharacter($characterId);
+
+        return $account !== null ? '<@' . $account['discord_id'] . '>' : null;
+    }
+
+    /**
+     * The SeAT account and Discord id behind a character, found the same
+     * way as its mention, or null.
+     *
+     * @return array{user_id: int, discord_id: string}|null
+     */
+    public static function discordAccountForCharacter(int $characterId): ?array
+    {
         if ($characterId <= 0 || ! self::isAvailable()) {
             return null;
         }
@@ -67,7 +80,7 @@ class DiscordMemberResolver
 
         $discordId = trim((string) $discordId);
 
-        return self::isSnowflake($discordId) ? '<@' . $discordId . '>' : null;
+        return self::isSnowflake($discordId) ? ['user_id' => (int) $userId, 'discord_id' => $discordId] : null;
     }
 
     /**

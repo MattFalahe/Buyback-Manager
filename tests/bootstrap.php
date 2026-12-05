@@ -58,3 +58,17 @@ if (!function_exists('route')) {
         return '/' . $name . '/' . implode('/', (array) $parameters);
     }
 }
+
+// config() comes with the framework as well. A test that needs a value binds
+// a repository as 'config'; without one every key reads as its default.
+if (!function_exists('config')) {
+    function config($key = null, $default = null)
+    {
+        $app = Illuminate\Container\Container::getInstance();
+        if ($key === null || !$app->bound('config')) {
+            return $default;
+        }
+
+        return $app->make('config')->get($key, $default);
+    }
+}

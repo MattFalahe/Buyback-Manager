@@ -111,6 +111,8 @@ Route::group([
     ], function () {
         Route::get('/', [SettingsController::class, 'index'])->name('index');
         Route::post('/', [SettingsController::class, 'store'])->name('store');
+        // Master switches for every programme (admin only).
+        Route::post('/features', [SettingsController::class, 'updateFeature'])->name('features.update');
         Route::delete('/{id}', [SettingsController::class, 'destroy'])->name('destroy');
 
         // Live-test a pricing provider config (AJAX). Returns JSON.
