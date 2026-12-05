@@ -25,7 +25,7 @@
         'seller-pings' => [
             'icon' => 'fa-at',
             'title' => 'Ping the seller',
-            'text' => 'A webhook can mention whoever made the contract, on the categories you tick. Only a contract from a member\'s main pings them, found through the Discord account they linked in SeAT.',
+            'text' => 'A webhook can mention whoever made the contract, on the categories you tick. A contract from any character on a member\'s account pings them, alts included, found through the Discord account they linked in SeAT.',
             'without' => 'Until then, posts mention the webhook\'s role alone.',
             'new' => true,
         ],

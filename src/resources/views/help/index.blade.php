@@ -282,8 +282,8 @@
                         <li>
                             <strong>Ping the seller.</strong> <span class="bb-new-badge">New</span>
                             With SeAT Connector installed, a webhook can mention whoever made the contract, beside
-                            its role, on the categories you tick. Only a contract from a member's main pings them; one
-                            from an alt or from someone not in SeAT posts as before, without the ping.
+                            its role, on the categories you tick. A contract from any character on a member's account pings
+                            them, alts included; one from someone not in SeAT posts as before, without the ping.
                             See <a href="#notifications" data-goto="notifications">Discord Notifications</a>.
                         </li>
                         <li>
@@ -816,7 +816,7 @@
                     <p>A webhook's mention holds a role, one member, or one of each. <em>Pick a role</em> lists the Discord roles your SeAT Discord integration knows. <em>Pick a member</em> <span class="bb-new-badge">New</span> lists the SeAT accounts SeAT Connector has linked to Discord, by main character. A role or member ID pasted on its own is read as a role.</p>
 
                     <h4>Pinging the seller <span class="bb-new-badge">New</span></h4>
-                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. The ping is that mention in the channel, so the seller needs to be able to see the channel; Buyback Manager never sends a direct message. Only a contract made by the main character of an active SeAT account linked to Discord pings anyone. One from an alt, or from a seller with no SeAT account or no Discord link, is posted as usual without the ping. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
+                    <p>With SeAT Connector installed, tick <em>Ping the seller</em> on any of the six contract categories, from Contract matched to Waiting too long, and the webhook's post on that category mentions whoever made the contract, beside its role. The ping is that mention in the channel, so the seller needs to be able to see the channel; Buyback Manager never sends a direct message. A contract from any character on an active SeAT account linked to Discord pings that account, alts included, while the character's token is still in SeAT. One from a seller with no SeAT account or no Discord link is posted as usual without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not. Pricing problems and the contract feed are about no one seller, so they never ping one.</p>
 
                     <h4>Leaving details out <span class="bb-new-badge">New</span></h4>
                     <p>For a channel more people can read, tick what a webhook leaves out of every post it sends:</p>
@@ -1175,7 +1175,7 @@
                         <tr><td>Open in game is grey with a warning</td><td>None of your logins holds <code>esi-ui.open_window.v1</code>. The banner above the contracts says whether SeAT asks for it yet; if it does, log out of SeAT, log back in with your main, and link any alt again. Diagnostic &gt; Health Checks (Open In Game) shows where it stands for everyone.</td></tr>
                         <tr><td>A member is quoted public rates</td><td>None of the characters on their SeAT account is in the members' corporation or alliance as SeAT last saw it. The members page tells them so. Check the group under Settings &gt; Sellers and member rates.</td></tr>
                         <tr><td>Discord not arriving</td><td>Diagnostic &gt; Notification Testing lists every webhook with its last result and a test button.</td></tr>
-                        <tr><td>A seller is not pinged</td><td>Only a contract from the main character of a member linked to Discord in SeAT Connector pings them. Diagnostic &gt; Health Checks (Seller Pings) shows which webhooks ping the seller and how many members are linked.</td></tr>
+                        <tr><td>A seller is not pinged</td><td>Only a contract from a character on a member's account, with its token still in SeAT, pings them, and only when the account is linked to Discord in SeAT Connector. Diagnostic &gt; Health Checks (Seller Pings) shows which webhooks ping the seller and how many members are linked.</td></tr>
                         <tr><td>A member is refused Appraisal</td><td>They hold none of Buyback Manager's permissions. Give them a SeAT role with <code>view</code>.</td></tr>
                         <tr><td>Tables or schedules</td><td>Diagnostic &gt; Health Checks and Data Integrity verify tables, schedules, and consistency.</td></tr>
                     </table>
@@ -1229,7 +1229,7 @@
 
                     <div class="faq-item">
                         <div class="faq-question"><span>Why was the seller not pinged?</span><i class="fas fa-chevron-down"></i></div>
-                        <div class="faq-answer">A seller is pinged when the webhook ticks <em>Ping the seller</em> for that category, SeAT Connector is installed, and the contract was made by the main character of an active SeAT account linked to Discord. A contract from an alt, or from someone who is not in SeAT, is posted without the ping on purpose, so nobody is pinged by a guess. Diagnostic &gt; Health Checks (Seller Pings) shows how many members are linked.</div>
+                        <div class="faq-answer">A seller is pinged when the webhook ticks <em>Ping the seller</em> for that category, SeAT Connector is installed, and the contract was made by any character on an active SeAT account linked to Discord, alts included. A contract from someone who is not in SeAT, or from a character whose token was removed, is posted without the ping on purpose, so nobody is pinged by a guess. Diagnostic &gt; Health Checks (Seller Pings) shows how many members are linked.</div>
                     </div>
 
                     <div class="faq-item">

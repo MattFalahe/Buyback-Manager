@@ -339,8 +339,8 @@ class WebhookDispatcher
 
     /**
      * The seller's Discord mention, when this webhook pings the seller on
-     * this event's category. Null when the contract came from an alt or from
-     * anyone SeAT Connector cannot place, and the post goes out without it.
+     * this event's category. Null when the contract came from anyone SeAT
+     * Connector cannot place, and the post goes out without it.
      */
     protected function sellerMention(string $eventName, array $payload, BuybackWebhook $webhook): ?string
     {
@@ -349,7 +349,7 @@ class WebhookDispatcher
             return null;
         }
 
-        return DiscordMemberResolver::mentionForMain((int) ($payload['issuer_character_id'] ?? $payload['issuer_id'] ?? 0));
+        return DiscordMemberResolver::mentionForCharacter((int) ($payload['issuer_character_id'] ?? $payload['issuer_id'] ?? 0));
     }
 
     /**

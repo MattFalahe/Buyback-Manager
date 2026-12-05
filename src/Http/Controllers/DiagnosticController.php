@@ -934,7 +934,7 @@ class DiagnosticController extends Controller
 
         return [
             'status' => 'ok',
-            'message' => 'A contract from the main of a member linked to Discord pings them. One from an alt, or from someone without a linked account, is posted without the ping.',
+            'message' => 'A contract from any character on a member\'s account linked to Discord, alts included, pings them. One from someone without a linked account is posted without the ping.',
             'details' => $details,
         ];
     }

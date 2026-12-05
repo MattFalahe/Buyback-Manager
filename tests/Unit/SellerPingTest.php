@@ -28,15 +28,19 @@ class SellerPingTest extends TestCase
     private const SELLER = 10;
     private const SELLER_MAIN = 90000001;
     private const SELLER_ALT = 90000002;
+    // Once on the seller's account, its token since removed.
+    private const SELLER_OLD_ALT = 90000005;
     private const SELLER_DISCORD = '222222222222222222';
 
     /** Linked to Discord, but SeAT has switched the account off. */
     private const GONE = 11;
     private const GONE_MAIN = 90000003;
+    private const GONE_ALT = 90000006;
 
     /** In SeAT, never linked to Discord. */
     private const UNLINKED = 12;
     private const UNLINKED_MAIN = 90000004;
+    private const UNLINKED_ALT = 90000007;
 
     /** A character SeAT has no account for. */
     private const STRANGER = 90000009;
@@ -54,6 +58,11 @@ class SellerPingTest extends TestCase
             $table->string('name');
             $table->unsignedBigInteger('main_character_id')->nullable();
             $table->boolean('active')->default(true);
+        });
+        Schema::create('refresh_tokens', function (Blueprint $table) {
+            $table->unsignedBigInteger('character_id')->primary();
+            $table->unsignedInteger('user_id');
+            $table->timestamp('deleted_at')->nullable();
         });
         Schema::create('character_infos', function (Blueprint $table) {
             $table->unsignedBigInteger('character_id')->primary();
@@ -73,6 +82,15 @@ class SellerPingTest extends TestCase
             ['id' => self::SELLER, 'name' => 'Seller Main', 'main_character_id' => self::SELLER_MAIN, 'active' => true],
             ['id' => self::GONE, 'name' => 'Gone Main', 'main_character_id' => self::GONE_MAIN, 'active' => false],
             ['id' => self::UNLINKED, 'name' => 'Unlinked Main', 'main_character_id' => self::UNLINKED_MAIN, 'active' => true],
+        ]);
+        DB::table('refresh_tokens')->insert([
+            ['character_id' => self::SELLER_MAIN, 'user_id' => self::SELLER, 'deleted_at' => null],
+            ['character_id' => self::SELLER_ALT, 'user_id' => self::SELLER, 'deleted_at' => null],
+            ['character_id' => self::SELLER_OLD_ALT, 'user_id' => self::SELLER, 'deleted_at' => '2026-11-30 10:00:00'],
+            ['character_id' => self::GONE_MAIN, 'user_id' => self::GONE, 'deleted_at' => null],
+            ['character_id' => self::GONE_ALT, 'user_id' => self::GONE, 'deleted_at' => null],
+            ['character_id' => self::UNLINKED_MAIN, 'user_id' => self::UNLINKED, 'deleted_at' => null],
+            ['character_id' => self::UNLINKED_ALT, 'user_id' => self::UNLINKED, 'deleted_at' => null],
         ]);
         DB::table('character_infos')->insert([
             ['character_id' => self::SELLER_MAIN, 'name' => 'Seller Main'],
@@ -159,17 +177,31 @@ class SellerPingTest extends TestCase
         $this->assertSame(self::ROLE, $this->lastBody()['content']);
     }
 
-    public function test_an_alt_a_stranger_a_switched_off_or_unlinked_account_is_posted_without_the_ping(): void
+    public function test_an_alt_pings_the_account_it_is_on(): void
+    {
+        $this->webhook([
+            'role_mention' => self::ROLE,
+            'seller_mention_categories' => [BuybackWebhook::CATEGORY_CONTRACT_MATCHED],
+        ]);
+
+        $this->discord->dispatch('buyback.contract.matched', self::event(self::SELLER_ALT));
+
+        $this->assertSame(self::ROLE . ' <@' . self::SELLER_DISCORD . '>', $this->lastBody()['content']);
+        $this->assertSame('<@' . self::SELLER_DISCORD . '>', DiscordMemberResolver::mentionForCharacter(self::SELLER_ALT));
+    }
+
+    public function test_a_stranger_a_removed_token_a_switched_off_or_unlinked_account_is_posted_without_the_ping(): void
     {
         $this->webhook(['seller_mention_categories' => [BuybackWebhook::CATEGORY_CONTRACT_MATCHED]]);
 
-        foreach ([self::SELLER_ALT, self::STRANGER, self::GONE_MAIN, self::UNLINKED_MAIN] as $issuer) {
+        $issuers = [self::STRANGER, self::SELLER_OLD_ALT, self::GONE_MAIN, self::GONE_ALT, self::UNLINKED_MAIN, self::UNLINKED_ALT];
+        foreach ($issuers as $issuer) {
             $this->discord->dispatch('buyback.contract.matched', self::event($issuer));
             $body = $this->lastBody();
             $this->assertArrayNotHasKey('content', $body, (string) $issuer);
             $this->assertArrayNotHasKey('allowed_mentions', $body, (string) $issuer);
         }
-        $this->assertCount(4, $this->discord->posts, 'every contract is still posted');
+        $this->assertCount(count($issuers), $this->discord->posts, 'every contract is still posted');
 
         $this->discord->dispatch('buyback.contract.matched', self::event(self::SELLER_MAIN));
         $this->assertSame('<@' . self::SELLER_DISCORD . '>', $this->lastBody()['content'], 'a ping on its own still allows the mention');
@@ -184,7 +216,7 @@ class SellerPingTest extends TestCase
 
         $this->assertCount(1, $this->discord->posts);
         $this->assertSame(self::ROLE, $this->lastBody()['content']);
-        $this->assertNull(DiscordMemberResolver::mentionForMain(self::SELLER_MAIN));
+        $this->assertNull(DiscordMemberResolver::mentionForCharacter(self::SELLER_MAIN));
         $this->assertSame([], DiscordMemberResolver::linkedMembers());
     }
 
@@ -321,7 +353,7 @@ class SellerPingTest extends TestCase
         $this->assertSame([[
             'id' => self::SELLER_DISCORD, 'main' => 'Seller Main', 'nickname' => null, 'discord' => 'seller#0001', 'mention' => '<@' . self::SELLER_DISCORD . '>',
         ]], DiscordMemberResolver::linkedMembers());
-        $this->assertSame('<@' . self::SELLER_DISCORD . '>', DiscordMemberResolver::mentionForMain(self::SELLER_MAIN));
+        $this->assertSame('<@' . self::SELLER_DISCORD . '>', DiscordMemberResolver::mentionForCharacter(self::SELLER_MAIN));
     }
 
     public function test_the_mention_field_is_saved_ready_to_send(): void

@@ -264,8 +264,9 @@
                 </div>
                 <small class="text-muted">
                     Optional. A post on a category ticked here also mentions the seller's Discord account in this
-                    channel, on the categories this webhook announces. It is never a direct message. Only a contract made by the main character of a SeAT account
-                    linked to Discord pings anyone. One from an alt, or from someone SeAT does not know, is posted
+                    channel, on the categories this webhook announces. It is never a direct message. A contract from any character on a SeAT account
+                    linked to Discord pings that account, alts included, so this channel learns whose alt it was
+                    unless the seller's character is left out below. One from someone SeAT does not know is posted
                     without the ping.
                     @unless($memberProviderAvailable ?? false)
                         <br><strong>SeAT Connector is not installed</strong>, so no seller can be found yet and these

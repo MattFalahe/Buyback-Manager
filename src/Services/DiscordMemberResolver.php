@@ -11,10 +11,11 @@ use Illuminate\Support\Facades\Schema;
  * Its table is detected rather than its classes, the same way the role
  * picker finds its sources, so nothing here needs SeAT Connector installed.
  *
- * Only mains are ever named. A seller is pinged when the contract came from
- * the main of an active SeAT account with a linked Discord account, and the
- * member picker lists mains: pinging someone for an alt's contract, or
- * listing alts beside Discord names, would tell a channel who flies what.
+ * A seller is pinged for a contract from any character on an active SeAT
+ * account with a linked Discord account, alts included, so a ping can tell
+ * a channel whose alt a character is; a webhook that shows the seller's
+ * character to people who should not learn that leaves it out. The member
+ * picker still lists mains only, so it never sets alts beside Discord names.
  */
 class DiscordMemberResolver
 {
@@ -30,20 +31,31 @@ class DiscordMemberResolver
     }
 
     /**
-     * The Discord mention of the account whose main this character is, or
-     * null: an alt, a character SeAT has no account for, an account that is
-     * switched off or has no linked Discord account, or no SeAT Connector.
+     * The Discord mention of the account this character is on, or null: a
+     * character SeAT has no account for, an account that is switched off or
+     * has no linked Discord account, or no SeAT Connector. An alt is found
+     * by its token, and only a live one: a character whose token was
+     * removed may be someone else's by now.
      */
-    public static function mentionForMain(int $characterId): ?string
+    public static function mentionForCharacter(int $characterId): ?string
     {
         if ($characterId <= 0 || ! self::isAvailable()) {
             return null;
         }
 
         try {
+            $userId = DB::table('users')->where('main_character_id', $characterId)->value('id')
+                ?? DB::table('refresh_tokens')
+                    ->where('character_id', $characterId)
+                    ->whereNull('deleted_at')
+                    ->value('user_id');
+            if ($userId === null) {
+                return null;
+            }
+
             $discordId = DB::table('users as u')
                 ->join(self::CONNECTOR_TABLE . ' as s', 's.user_id', '=', 'u.id')
-                ->where('u.main_character_id', $characterId)
+                ->where('u.id', (int) $userId)
                 ->where('u.active', true)
                 ->where('s.connector_type', 'discord')
                 ->value('s.connector_id');
