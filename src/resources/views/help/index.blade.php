@@ -331,7 +331,7 @@
                     <ul>
                         <li>
                             <strong>The same page look as the other plugins.</strong> The pages sit in a dark body
-                            with a tab naming them, except Appraisal, Help and Diagnostic, which keep their own layout. The summary tiles on
+                            with a tab naming them, except Settings, Appraisal, Help and Diagnostic, which keep their own layout. The summary tiles on
                             My Buybacks and Statistics are boxed, and every page has a class of its own for your
                             custom CSS.
                             See <a href="#custom-styling" data-goto="custom-styling">Custom Styling</a>.
@@ -1050,7 +1050,7 @@
                     <h4>Three levels of hooks</h4>
                     <ul>
                         <li><code>.buyback-manager-wrapper</code>: present on every Buyback Manager page. Style it to affect the whole plugin at once, or use it as a prefix to scope an override so it only applies inside Buyback Manager.</li>
-                        <li><code>.buyback-manager-dashboard</code>: the pages that sit in the dark page body with a tab naming the page, which is every page except Appraisal, Help and Diagnostic. The body itself is <code>.bb-page</code>.</li>
+                        <li><code>.buyback-manager-dashboard</code>: the pages that sit in the dark page body with a tab naming the page, which is every page except Settings, Appraisal, Help and Diagnostic. The body itself is <code>.bb-page</code>.</li>
                         <li><strong>A class for each page</strong> <span class="bb-new-badge">New</span>: target one page and leave the rest alone.</li>
                     </ul>
 

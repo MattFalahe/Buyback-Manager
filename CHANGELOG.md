@@ -111,7 +111,7 @@ Manager Core needs nothing. Its pricing preference and item subscriptions for Bu
 - Holding `view` and named on no programme, Contracts, Statistics and Analytics take a member to My Buybacks with a note saying why, instead of an empty page.
 - The permissions say what they now grant. `settings` is called Manage Buyback Programmes, since it reaches only the programmes an admin names you a manager of.
 - Buyback Manager announces itself to Manager Core. With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Buyback Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
-- Every page except Appraisal, Help and Diagnostic sits in a dark page body with a tab naming the page, as the other plugins' pages do.
+- Every page except Settings, Appraisal, Help and Diagnostic sits in a dark page body with a tab naming the page, as the other plugins' pages do.
 - Every page has a class of its own on `.buyback-manager-wrapper` for custom CSS, such as `.statistics-page` or `.my-buybacks-page`. Help's Custom Styling lists them. The two classes 1.0.0 had, `.bb-settings-page` and `.bb-contract-page`, are still there.
 
 ### Fixed

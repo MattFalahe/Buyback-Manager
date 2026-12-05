@@ -1,4 +1,4 @@
-@extends('buyback-manager::layouts.page')
+@extends('web::layouts.grids.12')
 
 @section('title', 'Buyback Manager - Settings')
 @section('page_header', 'Buyback Settings')
@@ -89,13 +89,10 @@
     </style>
 @endpush
 
-@section('bb-page-class', 'settings-page bb-settings-page')
-
-@section('bb-tabs')
-    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-cogs', 'label' => 'Settings'])
-@endsection
-
-@section('bb-body')
+{{-- No dark page body here: the settings menu and its cards stand on the
+     page by themselves, as in the other plugins' settings. --}}
+@section('full')
+<div class="buyback-manager-wrapper settings-page bb-settings-page">
 
     <div class="settings-wrapper">
 
@@ -898,9 +895,7 @@
 
         </div>{{-- /.settings-content --}}
     </div>{{-- /.settings-wrapper --}}
-@endsection
-
-@section('bb-after')
+</div>{{-- /.buyback-manager-wrapper --}}
 
 {{-- ============================================================
      EDIT MODAL (stays outside the tab structure: Bootstrap modal)
