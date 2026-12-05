@@ -1,10 +1,10 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Analytics')
 @section('page_header', 'Buyback Analytics')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
     <style>
         .buyback-manager-wrapper .bb-metric {
             background: var(--bb-dark-card, rgba(255,255,255,0.03));
@@ -53,8 +53,13 @@
     };
 @endphp
 
-@section('content')
-<div class="buyback-manager-wrapper">
+@section('bb-page-class', 'analytics-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-chart-pie', 'label' => 'Analytics'])
+@endsection
+
+@section('bb-body')
 
     {{-- Filters --}}
     <div class="card card-dark">
@@ -346,5 +351,4 @@
         </div>
     </div>
 
-</div>
 @endsection

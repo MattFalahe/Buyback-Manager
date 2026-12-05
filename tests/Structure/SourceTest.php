@@ -345,4 +345,17 @@ class SourceTest extends TestCase
         }
         $this->assertStringNotContainsString("'events.publish'", $source);
     }
+
+    public function test_every_diagnostic_tab_filled_on_demand_loads_when_opened(): void
+    {
+        // The controller reads these tabs only when the page is loaded on
+        // them, so a pane opened by its tab without data-lazy would sit
+        // empty instead of reloading the page onto itself.
+        preg_match_all('/\$activeTab === \'([a-z-]+)\'/', file_get_contents(self::SRC . 'Http/Controllers/DiagnosticController.php'), $tabs);
+        $this->assertNotEmpty($tabs[1]);
+        $view = file_get_contents(self::SRC . 'resources/views/diagnostic/index.blade.php');
+        foreach (array_unique($tabs[1]) as $tab) {
+            $this->assertMatchesRegularExpression('/data-diag-pane="' . preg_quote($tab, '/') . '"[^>]*data-lazy=/', $view, $tab);
+        }
+    }
 }

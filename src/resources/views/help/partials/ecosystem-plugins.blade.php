@@ -6,7 +6,7 @@
             'icon' => 'fa-network-wired',
             'url' => 'https://github.com/MattFalahe/Manager-Core',
             'text' => 'The hub of the plugin ecosystem. It carries events and data between the plugins, so each one can use what the others know, and keeps one set of prices they all share.',
-            'here' => 'It can be picked as the price provider or the fallback, for any market added there, citadels included, through a provider each corporation picks. Every contract Buyback Manager matches, flags, completes or cancels is published to its event feed, which is how other plugins hear of a buyback. Buyback Manager needs Manager Core 1.2.0 or later.',
+            'here' => 'It can be picked as the price provider or the fallback, for any market added there, citadels included, through a provider each corporation picks. Every contract Buyback Manager matches, flags, completes or cancels is published to its event feed, which is how other plugins hear of a buyback. From Manager Core 1.2.1, Buyback Manager tells it which build is running, so its Diagnostics lists Buyback Manager and its Watchdog says so if Buyback Manager stops loading. Buyback Manager needs Manager Core 1.2.0 or later.',
         ],
         'hr-manager' => [
             'icon' => 'fa-users',
@@ -18,13 +18,13 @@
             'icon' => 'fa-bullhorn',
             'url' => 'https://github.com/MattFalahe/SeAT-Discord-Pings',
             'text' => 'Sends pings and broadcasts from SeAT to Discord, and keeps a list of your Discord roles with their colours.',
-            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention. SeAT Connector does the same, so one of the two is enough.',
+            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention. SeAT Connector does the same, so for roles one of the two is enough; pinging the seller needs SeAT Connector.',
         ],
         'seat-connector' => [
             'icon' => 'fa-plug',
             'url' => 'https://github.com/zenobio93/seat-connector',
-            'text' => 'Links SeAT to your Discord server and knows its roles.',
-            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention. SeAT Broadcast does the same, so one of the two is enough, and the older Warlof Discord connector works too.',
+            'text' => 'Links SeAT to your Discord server: it knows its roles, and which Discord account belongs to which SeAT account.',
+            'here' => 'The Discord Webhooks tab lists those roles to pick from for a webhook\'s mention, as SeAT Broadcast or the older Warlof Discord connector also can. Only SeAT Connector knows whose Discord account is whose, so it alone lets a webhook ping the seller and lists members to pick from. With its Discord bot set up, it also carries the direct messages a programme sends the seller.',
         ],
     ];
     $groups = [

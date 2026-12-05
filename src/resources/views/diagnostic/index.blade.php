@@ -4,7 +4,7 @@
 @section('page_header', 'Buyback Manager - Diagnostics')
 
 @push('head')
-<link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+<link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 <style>
     /* Diagnostic page: bespoke chrome, scoped to
        .buyback-manager-wrapper.diagnostic-page so it never leaks. The
@@ -245,11 +245,11 @@
 
                 <div class="diag-tab-intro">
                     <p>
-                        <strong>What this tab does:</strong> At-a-glance dashboard of plugin state. Sixteen read-only checks
+                        <strong>What this tab does:</strong> At-a-glance dashboard of plugin state. Nineteen read-only checks
                         across environment, plugin tables, tables left by a development build, SeAT/SDE tables, the scheduled sync job, buyback settings,
                         Manager Core integration, each corporation's price provider, price cache, where haul fees get
                         item volumes, recent contract sync activity, who can sell to each programme, member rates, whether Open in game can work,
-                        appraisals, and what Buyback published to Manager Core in the last day.
+                        whether seller pings and direct messages can reach anyone, appraisals, and what Buyback published to Manager Core in the last day.
                         Each shows <strong>OK / INFO / WARN / ERROR</strong> with one-line summary and an expandable detail block.
                     </p>
                     <p>
@@ -259,10 +259,18 @@
                     </p>
                 </div>
 
+                @php
+                    // Titles come from the check keys; these three would read wrongly title-cased.
+                    $diagTitles = [
+                        'seat_tables' => 'SeAT Tables',
+                        'mc_integration' => 'Manager Core Integration',
+                        'seller_dms' => 'Seller DMs',
+                    ];
+                @endphp
                 @foreach($checks as $key => $c)
                     <div class="diag-section">
                         <div class="diag-section-header">
-                            <h3 class="diag-section-title">{{ ucwords(str_replace('_', ' ', $key)) }}</h3>
+                            <h3 class="diag-section-title">{{ $diagTitles[$key] ?? ucwords(str_replace('_', ' ', $key)) }}</h3>
                             <span class="diag-badge {{ $c['status'] }}">{{ strtoupper($c['status']) }}</span>
                         </div>
                         <div class="diag-section-body">
@@ -663,7 +671,7 @@
             {{-- ============================================================
                  NOTIFICATION TESTING
                  ============================================================ --}}
-            <div class="diag-tab-pane" data-diag-pane="notification-testing">
+            <div class="diag-tab-pane" data-diag-pane="notification-testing" data-lazy="{{ $notificationTesting === null ? 'true' : 'false' }}">
 
                 <div class="diag-tab-intro">
                     <p>
@@ -775,6 +783,7 @@
                                     <tr>
                                         <th>When</th>
                                         <th>Webhook</th>
+                                        <th>Scope</th>
                                         <th>Event</th>
                                         <th>Status</th>
                                         <th>Error</th>
@@ -785,6 +794,7 @@
                                         <tr class="row-{{ $row['status_class'] }}">
                                             <td>{{ $row['sent_at'] }}</td>
                                             <td>{{ $row['webhook_name'] }}</td>
+                                            <td>{{ $row['scope'] }}</td>
                                             <td><code style="font-size:0.78rem;">{{ $row['event_name'] }}</code></td>
                                             <td>
                                                 <span class="diag-badge {{ $row['status_class'] }}">{{ $row['status'] }}</span>

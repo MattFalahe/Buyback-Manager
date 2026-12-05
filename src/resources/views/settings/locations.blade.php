@@ -1,15 +1,20 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Locations')
 @section('page_header', 'Buyback Locations - ' . ($setting->corporation->name ?? 'Unknown'))
 
 @push('head')
     @include("buyback-manager::settings._settings_styles")
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
-<div class="buyback-manager-wrapper">
+@section('bb-page-class', 'locations-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-map-marker-alt', 'label' => 'Locations'])
+@endsection
+
+@section('bb-body')
 
 
     <div class="card card-dark">
@@ -219,7 +224,6 @@
             </ul>
         </div>
     </div>
-</div>
 @endsection
 
 @push('javascript')

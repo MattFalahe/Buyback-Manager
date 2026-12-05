@@ -1,14 +1,19 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Contracts')
 @section('page_header', 'Buyback Manager - Contracts')
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
-    <div class="buyback-manager-wrapper">
+@section('bb-page-class', 'contracts-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-file-contract', 'label' => 'Contracts'])
+@endsection
+
+@section('bb-body')
         @include('buyback-manager::buyback._open_in_game_banner', ['oig' => $oig])
 
         <!-- Filter Box -->
@@ -182,7 +187,6 @@
                 </div>
             @endif
         </div>
-    </div>
 @endsection
 
 @push('javascript')

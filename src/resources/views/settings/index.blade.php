@@ -5,7 +5,7 @@
 
 @push('head')
     @include("buyback-manager::settings._settings_styles")
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
     <style>
         /* Inner settings sidebar, the same as Mining Manager's and
            Structure Manager's. Scoped to
@@ -89,8 +89,10 @@
     </style>
 @endpush
 
-@section('content')
-<div class="buyback-manager-wrapper bb-settings-page">
+{{-- No dark page body here: the settings menu and its cards stand on the
+     page by themselves, as in the other plugins' settings. --}}
+@section('full')
+<div class="buyback-manager-wrapper settings-page bb-settings-page">
 
     <div class="settings-wrapper">
 
@@ -132,6 +134,18 @@
                         <li class="nav-item">
                             <a href="#" class="nav-link" data-tab="routing-map">
                                 <i class="fa fa-project-diagram"></i> Routing Map
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-tab="dispatches">
+                                <i class="fa fa-history"></i> Recent Dispatches
+                            </a>
+                        </li>
+
+                        <li class="nav-header" style="margin-top:0.4rem;">Plugin-wide</li>
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-tab="features">
+                                <i class="fa fa-toggle-on"></i> Features
                             </a>
                         </li>
 
@@ -269,6 +283,7 @@
                                                     data-seller-alliance-id="{{ $setting->seller_alliance_id }}"
                                                     data-member-bonus="{{ number_format($setting->memberBonus(), 2, '.', '') }}"
                                                     data-open-in-game="{{ $setting->open_in_game ? 1 : 0 }}"
+                                                    data-seller-dm-categories="{{ json_encode(array_values($setting->seller_dm_categories ?? [])) }}"
                                                     data-auto-nudge-hours="{{ $setting->auto_nudge_hours ?? 48 }}"
                                                     data-appraisal-item-retention-days="{{ $setting->appraisal_item_retention_days ?? 14 }}"
                                                     data-appraisal-retention-days="{{ $setting->appraisal_retention_days ?? 180 }}">
@@ -309,6 +324,14 @@
                         </table>
                     </div>
                 </div>
+
+                {{-- Set out here, not in the add form below: the edit window lists the
+                     same markets, and a manager who is not an admin never gets that form. --}}
+                @php
+                    $hubMarkets = collect($mcMarkets ?? [])->where('type', 'hub')->values();
+                    $citadelMarkets = collect($mcMarkets ?? [])->where('type', 'citadel')->values();
+                    $mcMarketNotes = collect($mcMarkets ?? [])->filter(fn ($m) => ! empty($m['note']))->values();
+                @endphp
 
                 {{-- Add new corporation: an admin's, since only an admin names who runs it --}}
                 @if($managesEveryCorporation)
@@ -406,7 +429,7 @@
                                 </div>
                                 <div class="col-md-9">
                                     <div class="form-group">
-                                        <label>Open in game</label>
+                                        <label>Open in game @include('buyback-manager::settings._plugin_needs', ['need' => null, 'switch' => \BuybackManager\Services\Features::OPEN_IN_GAME])</label>
                                         <div class="checkbox" style="margin-top:0;">
                                             <label>
                                                 <input type="checkbox" name="open_in_game" value="1">
@@ -415,6 +438,12 @@
                                         </div>
                                         @include('buyback-manager::settings._open_in_game_status')
                                     </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-12">
+                                    @include('buyback-manager::settings._seller_dm_events')
                                 </div>
                             </div>
 
@@ -533,7 +562,7 @@
 
                             {{-- Pricing Provider --}}
                             <hr>
-                            <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider</h5>
+                            <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider @include('buyback-manager::settings._plugin_needs', ['need' => $pluginNeeds['mc-pricing'] ?? null])</h5>
                             <div class="row">
                                 <div class="col-md-6">
                                     <div class="form-group">
@@ -641,11 +670,6 @@
                                     <div class="col-md-6">
                                         <div class="form-group">
                                             <label for="manager_core_market">MC Market</label>
-                                            @php
-                                                $hubMarkets = collect($mcMarkets ?? [])->where('type', 'hub')->values();
-                                                $citadelMarkets = collect($mcMarkets ?? [])->where('type', 'citadel')->values();
-                                                $mcMarketNotes = collect($mcMarkets ?? [])->filter(fn ($m) => ! empty($m['note']))->values();
-                                            @endphp
                                             <select name="manager_core_market" id="manager_core_market" class="form-control">
                                                 @if(empty($mcMarkets))
                                                     <option value="jita">Jita (default; MC not installed or no markets configured)</option>
@@ -839,8 +863,9 @@
             <div class="settings-section" data-section="webhooks">
                 <div class="alert alert-info">
                     <strong><i class="fa fa-info-circle"></i> Routing model:</strong>
-                    BB routes notifications to <em>channels via webhooks</em>, never to individual users.
-                    The knobs are category routing, role mentions, and per-corp webhook scoping.
+                    BB routes notifications to <em>channels via webhooks</em>, not to individual users.
+                    The knobs are category routing, role mentions, and per-corp webhook scoping. The one exception is
+                    Seller DMs on the <a href="#" class="js-goto-features">Features</a> tab, which tell a seller about their own contract.
                     See the <a href="#" class="js-goto-routing-map">Routing Map</a> for a resolved view of who gets pinged for what.
                 </div>
                 @include('buyback-manager::settings._webhooks_panel')
@@ -851,6 +876,20 @@
                  ============================================================ --}}
             <div class="settings-section" data-section="routing-map">
                 @include('buyback-manager::settings._routing_map')
+            </div>
+
+            {{-- ============================================================
+                 TAB: RECENT DISPATCHES
+                 ============================================================ --}}
+            <div class="settings-section" data-section="dispatches">
+                @include('buyback-manager::settings._recent_dispatches')
+            </div>
+
+            {{-- ============================================================
+                 TAB: FEATURES (master switches)
+                 ============================================================ --}}
+            <div class="settings-section" data-section="features">
+                @include('buyback-manager::settings._features_panel')
             </div>
 
             {{-- ============================================================
@@ -869,6 +908,7 @@
                             <li><strong>The seller creates the EVE contract</strong> to the configured target, sets the price to the quoted value, and pastes the key into the contract Description.</li>
                             <li><strong>BB matches the contract</strong> to the appraisal within 15 minutes (sync cycle), compares what was asked against what was quoted, and flags anything that does not line up.</li>
                             <li><strong>Discord webhooks fire</strong> for the categories you configured: matched, needs review, completed, cancelled, and so on.</li>
+                            <li><strong>The seller hears too</strong>, if you want: a webhook can ping them in its channel, and with Seller DMs on in the Features tab a programme can message them in private. Both need SeAT Connector, and only reach sellers who linked Discord there.</li>
                         </ol>
                         <div class="alert alert-info" style="margin-top:1rem;">
                             <strong><i class="fa fa-shield-alt"></i> Contract target options:</strong>
@@ -968,7 +1008,7 @@
                         </div>
                         <div class="col-md-9">
                             <div class="form-group">
-                                <label>Open in game</label>
+                                <label>Open in game @include('buyback-manager::settings._plugin_needs', ['need' => null, 'switch' => \BuybackManager\Services\Features::OPEN_IN_GAME])</label>
                                 <div class="checkbox" style="margin-top:0;">
                                     <label>
                                         <input type="checkbox" name="open_in_game" id="edit_open_in_game" value="1">
@@ -977,6 +1017,11 @@
                                 </div>
                                 @include('buyback-manager::settings._open_in_game_status')
                             </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            @include('buyback-manager::settings._seller_dm_events')
                         </div>
                     </div>
                     <div class="row bb-target-player-fields" style="display:none;">
@@ -1077,7 +1122,7 @@
                     </div>
 
                     <hr>
-                    <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider</h5>
+                    <h5 class="bb-section-heading"><i class="fa fa-tags"></i> Pricing Provider @include('buyback-manager::settings._plugin_needs', ['need' => $pluginNeeds['mc-pricing'] ?? null])</h5>
                     <div class="row">
                         <div class="col-md-6">
                             <div class="form-group">
@@ -1271,6 +1316,7 @@
 
 {{-- Discord role-picker modal + JS (used by the inline webhooks panel) --}}
 @include('buyback-manager::settings._role_picker')
+@include('buyback-manager::settings._member_picker')
 @endsection
 
 @push('javascript')
@@ -1363,6 +1409,18 @@
             bbActivateTab('routing-map');
         });
 
+        $(document).on('click', '.js-goto-features', function (e) {
+            e.preventDefault();
+            bbActivateTab('features');
+        });
+
+        // The switch has no name; the form's hidden field already holds the
+        // state it flips to. Locking it stops a second flip mid-submit.
+        $(document).on('change', '.js-bb-feature-switch', function () {
+            $(this).prop('disabled', true);
+            this.form.submit();
+        });
+
         // ============================================================
         // Populate edit modal when the edit button is clicked
         // ============================================================
@@ -1396,6 +1454,10 @@
             $('#edit_seller_alliance_id').val((btn.data('seller-alliance-id') || '').toString());
             $('#edit_member_bonus').val(btn.data('member-bonus') ?? '0.00');
             $('#edit_open_in_game').prop('checked', btn.data('open-in-game') == 1);
+            const dmCats = btn.data('seller-dm-categories') || [];
+            $('#editSettingModal .bb-dm-cat').each(function () {
+                $(this).prop('checked', dmCats.indexOf($(this).val()) !== -1);
+            });
             $('#edit_max_deviation_percent').val(btn.data('max-deviation-percent') || '1.00');
             $('#edit_thin_market_guard_percent').val(btn.data('thin-market-guard-percent') ?? '10.00');
             $('#edit_appraisal_stale_hours').val(btn.data('appraisal-stale-hours') || 48);
@@ -1515,11 +1577,19 @@
                 manager_core_provider: $form.find('[name=manager_core_provider]').val() || '',
             };
 
+            // A note is a provider that answered without a price: reachable, so not a failure.
+            const looks = {
+                ok: ['badge-success', 'fa-check'],
+                note: ['badge-info', 'fa-info-circle'],
+                fail: ['badge-danger', 'fa-times'],
+            };
+
             // Provider errors are shown as text, never as markup.
-            function show(ok, message) {
+            function show(status, message) {
+                const look = looks[status] || looks.fail;
                 // A badge does not wrap by default, and a provider's error can be long.
-                const $label = $('<span class="badge" style="white-space: normal; text-align: left;"></span>').addClass(ok ? 'badge-success' : 'badge-danger');
-                $label.append($('<i class="fa"></i>').addClass(ok ? 'fa-check' : 'fa-times')).append(' ').append(document.createTextNode(message));
+                const $label = $('<span class="badge" style="white-space: normal; text-align: left;"></span>').addClass(look[0]);
+                $label.append($('<i class="fa"></i>').addClass(look[1])).append(' ').append(document.createTextNode(message));
                 $result.empty().append($label);
             }
 
@@ -1528,10 +1598,11 @@
 
             $.post(testProviderUrl, payload)
                 .done(function(response) {
-                    show(!!response.success, response.message || (response.success ? 'Connection OK' : 'Test failed'));
+                    const status = response.status || (response.success ? 'ok' : 'fail');
+                    show(status, response.message || (response.success ? 'Connection OK' : 'Test failed'));
                 })
                 .fail(function(xhr) {
-                    show(false, (xhr.responseJSON && xhr.responseJSON.message) || 'Test request failed');
+                    show('fail', (xhr.responseJSON && xhr.responseJSON.message) || 'Test request failed');
                 })
                 .always(function() {
                     $btn.prop('disabled', false);

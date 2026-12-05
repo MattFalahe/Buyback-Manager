@@ -3,7 +3,9 @@
 namespace BuybackManager\Services\Ecosystem;
 
 use BuybackManager\Integrations\ManagerCoreIntegration;
+use BuybackManager\Services\DiscordMemberResolver;
 use BuybackManager\Services\DiscordRoleResolver;
+use BuybackManager\Services\SellerDirectMessages;
 
 /**
  * Which of the plugins Buyback Manager works with are on this server, and
@@ -38,7 +40,10 @@ final class PluginStatus
      * Features that need another plugin. A group is met by any one plugin in
      * it. HR Manager hears of buybacks only through Manager Core, so that
      * feature needs both. Warlof's older Discord connector also feeds the
-     * role picker, so it counts without being listed.
+     * role picker, so it counts without being listed. Only SeAT Connector
+     * knows whose Discord account is whose, so seller pings and the member
+     * picker need it alone. A webhook cannot write to anyone in private, so
+     * direct messages also need the Discord bot set up in SeAT Connector.
      */
     public const FEATURES = [
         'mc-pricing' => [['role' => self::OPTIONAL, 'any' => ['manager-core']]],
@@ -47,9 +52,28 @@ final class PluginStatus
             ['role' => self::OPTIONAL, 'any' => ['hr-manager']],
         ],
         'role-names' => [['role' => self::OPTIONAL, 'any' => ['seat-broadcast', 'seat-connector', 'warlof-discord']]],
+        'seller-pings' => [['role' => self::OPTIONAL, 'any' => ['seat-connector']]],
+        'seller-dms' => [
+            ['role' => self::OPTIONAL, 'any' => ['seat-connector']],
+            ['role' => self::OPTIONAL, 'any' => ['discord-bot']],
+        ],
+        'member-names' => [['role' => self::OPTIONAL, 'any' => ['seat-connector']]],
     ];
 
-    private const UNLISTED_NAMES = ['warlof-discord' => 'Warlof Discord'];
+    /**
+     * What a feature can need that Help does not list as a plugin. The bot
+     * is part of SeAT Connector, so it is set up or not rather than installed.
+     */
+    private const UNLISTED = [
+        'warlof-discord' => ['name' => 'Warlof Discord'],
+        'discord-bot' => [
+            'name' => 'Discord bot',
+            'found' => 'set up',
+            'missing' => 'not set up',
+            'found_title' => 'SeAT Connector has a Discord bot set up on this server.',
+            'missing_title' => 'SeAT Connector has no Discord bot set up on this server, so nothing can be sent in private.',
+        ],
+    ];
 
     public static function forHelp(): array
     {
@@ -78,18 +102,106 @@ final class PluginStatus
         return $status;
     }
 
+    /**
+     * The badges Settings puts beside each feature that needs another
+     * plugin, so the setting says there and then whether it can work.
+     */
+    public static function forSettings(): array
+    {
+        return self::featureBadges(self::detect(), ManagerCoreIntegration::isTooOld() ? ManagerCoreIntegration::unavailableReason() : null);
+    }
+
+    /**
+     * One field can rest on more than one feature, and a plugin both of them
+     * need would otherwise get its badge twice.
+     */
+    public static function combine(?array ...$needs): array
+    {
+        $badges = [];
+        foreach ($needs as $need) {
+            foreach ($need['badges'] ?? [] as $badge) {
+                $badges[$badge['label']] ??= $badge;
+            }
+        }
+
+        return ['badges' => array_values($badges)];
+    }
+
+    /**
+     * Per feature: one badge for each plugin it needs, named. A group any
+     * one of several plugins meets shows the ones found, or all of them as
+     * one "not detected" badge when none is. A Manager Core too old to use
+     * says so instead of "not detected", since it is there.
+     *
+     * @param array<string, bool> $installed by plugin
+     * @return array<string, array{state: string, badges: array}>
+     */
+    public static function featureBadges(array $installed, ?string $managerCoreTooOld = null, array $plugins = self::PLUGINS, array $features = self::FEATURES): array
+    {
+        $out = [];
+        foreach ($features as $key => $needs) {
+            $badges = [];
+            foreach ($needs as $group) {
+                $ready = array_values(array_filter($group['any'], fn (string $plugin) => $plugins[$plugin]['ready'] ?? true));
+                if ($ready === []) {
+                    $badges[] = self::badge(self::groupName($group['any'], $plugins) . ': coming soon', 'secondary')
+                        + ['title' => 'Buyback Manager does not connect to it yet.'];
+                    continue;
+                }
+
+                $found = array_values(array_filter($ready, fn (string $plugin) => $installed[$plugin] ?? false));
+                foreach ($found as $plugin) {
+                    $badges[] = self::badge(self::name($plugin, $plugins) . ': ' . (self::UNLISTED[$plugin]['found'] ?? 'detected'), 'success')
+                        + ['title' => self::UNLISTED[$plugin]['found_title'] ?? (self::name($plugin, $plugins) . ' is installed on this server.')];
+                }
+                if ($found !== []) {
+                    continue;
+                }
+
+                $tone = $group['role'] === self::CRUCIAL ? 'danger' : 'warning';
+                if ($ready === [self::HUB] && $managerCoreTooOld !== null) {
+                    $badges[] = self::badge('Manager Core: too old', $tone) + ['title' => $managerCoreTooOld];
+                    continue;
+                }
+
+                $names = self::groupName($ready, $plugins);
+                $only = count($ready) === 1 ? (self::UNLISTED[$ready[0]] ?? []) : [];
+                $badges[] = self::badge($names . ': ' . ($only['missing'] ?? 'not detected'), $tone)
+                    + ['title' => $only['missing_title'] ?? (count($ready) > 1
+                        ? 'None of these is installed on this server. Any one of them is enough.'
+                        : $names . ' is not installed on this server.')];
+            }
+
+            $out[$key] = ['state' => self::feature($needs, $plugins, $installed)['state'], 'badges' => $badges];
+        }
+
+        return $out;
+    }
+
+    /** "A or B", naming only the plugins Help lists when there are any. */
+    private static function groupName(array $keys, array $plugins): string
+    {
+        $listed = array_values(array_filter($keys, fn (string $key) => isset($plugins[$key])));
+
+        return implode(' or ', array_map(fn (string $key) => self::name($key, $plugins), $listed ?: $keys));
+    }
+
     /** @return array<string, bool> by plugin */
     public static function detect(): array
     {
         // The role picker finds its sources by their tables, so these do too.
+        // SeAT Connector is also found by the linked accounts the seller
+        // pings and the member picker read.
         $providers = DiscordRoleResolver::detectAvailableProviders();
 
         return [
             'manager-core' => ManagerCoreIntegration::isAvailable(),
             'hr-manager' => class_exists('HrManager\HrManagerServiceProvider'),
             'seat-broadcast' => in_array(DiscordRoleResolver::PROVIDER_DISCORD_ROLES_TABLE, $providers, true),
-            'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true),
+            'seat-connector' => in_array(DiscordRoleResolver::PROVIDER_SEAT_CONNECTOR, $providers, true)
+                || DiscordMemberResolver::isAvailable(),
             'warlof-discord' => in_array(DiscordRoleResolver::PROVIDER_WARLOF_DISCORD, $providers, true),
+            'discord-bot' => SellerDirectMessages::botReady(),
         ];
     }
 
@@ -239,6 +351,6 @@ final class PluginStatus
 
     private static function name(string $key, array $plugins): string
     {
-        return $plugins[$key]['name'] ?? self::UNLISTED_NAMES[$key] ?? $key;
+        return $plugins[$key]['name'] ?? self::UNLISTED[$key]['name'] ?? $key;
     }
 }

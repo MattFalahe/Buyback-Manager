@@ -1,13 +1,19 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Contract Details')
 @section('page_header', 'Contract #' . $contract->contract_id)
 
 @push('head')
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
+@section('bb-page-class', 'contract-page bb-contract-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-file-contract', 'label' => 'Contract #' . $contract->contract_id])
+@endsection
+
+@section('bb-body')
     @php
         $matched = $contract->isMatched();
         $haulFee = (float) $contract->haul_fee;
@@ -23,7 +29,6 @@
         $units = $contract->items->sum('quantity');
         $lineTotal = (float) $contract->items->sum('total_value');
     @endphp
-    <div class="buyback-manager-wrapper bb-contract-page">
         @include('buyback-manager::buyback._open_in_game_banner', ['oig' => $oig])
 
         <div class="card card-dark">
@@ -213,7 +218,9 @@
                 @endif
             </div>
         </div>
-    </div>
+@endsection
+
+@section('bb-after')
 
     @if($quote)
         @include('buyback-manager::buyback._appraisal_details', ['contract' => $contract, 'quote' => $quote])

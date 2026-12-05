@@ -92,6 +92,40 @@ And any schedule row for a `buyback-manager:` command this install doesn't have.
 
 Manager Core needs nothing. Its pricing preference and item subscriptions for Buyback are kept, and Buyback carries on with them.
 
+## [1.0.1] - 2026-12-05 - Seller Pings and Permissions
+
+**Compatibility: backwards compatible, with one thing to do.** Two migrations add columns to the webhooks and settings tables and two new tables, and change nothing already stored. Every webhook keeps working as it did: none pings the seller or leaves anything out until you tick it. No seller is sent a direct message until an admin switches Seller DMs on and a programme ticks its events. Seller pings and Open in game stay on, as in 1.0.0. Appraisal, My Appraisals and Help now need one of Buyback Manager's permissions, so **give your members a SeAT role with `buyback-manager.view` when you update**, or they lose Appraisal in SeAT. The public page is unaffected and still needs no account.
+
+### Added
+- Ping the seller. With SeAT Connector installed, a webhook can mention whoever made the contract, beside its role, on the contract categories you tick (matched, needs review, key did not resolve, completed, cancelled or expired, waiting too long). Any character on an active SeAT account linked to Discord pings that account, alts included, as long as the character's token is still in SeAT. A contract from a seller who is not in SeAT or has no Discord link posts as before without the ping. The ping names the account, so a channel that sees the seller's character learns whose alt it is; leave the seller's character out of a webhook whose readers should not. Pricing problems and the contract feed never ping a seller.
+- Message the seller. With SeAT Connector's Discord bot set up, a programme can send the seller a direct message about their contract on the contract events it ticks in its settings. The message names Buyback Manager and the SeAT it came from, says it was sent through SeAT Connector's bot, and carries the programme, contract ID, key, quoted and asked price and what happens next, with a link to the quote page unless the programme hides its public page. Needs review says a director is checking it, never why. Buyback Manager asks SeAT Connector to send it and never reads the bot's token. Any character on an active SeAT account linked to Discord reaches that account, alts included, while the character's token is still in SeAT. A seller with no SeAT account or no Discord link is skipped without a row or a log line. One who takes no direct messages from the server is recorded as refused and not tried again. Each contract gets one message per event.
+- A Features tab in Settings, with master switches for Seller DMs, seller pings in channel and Open in game, for every programme at once. Only an admin flips them. Each saves as soon as it is flipped and turns green while on. A switch whose plugin is missing cannot be switched on, and counts as off if the plugin goes. Seller DMs start off.
+- Settings says, beside each setting that needs another plugin, whether this server has it: Manager Core on the pricing provider, SeAT Broadcast or SeAT Connector on a webhook's mention, SeAT Connector on Ping the seller, and SeAT Connector with its Discord bot on a programme's seller messages. Ping the seller, a programme's seller messages and Open in game also say when their master switch is off on the Features tab.
+- Recent Dispatches has a card for the direct messages sent to sellers: the last 50, with whether each was sent, refused by Discord, failed or skipped, and why. A message is skipped when Seller DMs were switched off, or the seller's Discord link went, while it waited to be sent.
+- Pick a member. A webhook's mention holds a role, one member, or one of each. *Pick a member* lists the SeAT accounts SeAT Connector has linked to Discord, by main character, and the webhook list and Routing Map show a member by name.
+- Leave details out. Per webhook, tick what its posts leave out: prices, review flags, the seller's character, or the key, market and send-to. It applies to every post the webhook sends, pricing problems and contract feed included.
+- Edit a webhook in place. Leave the URL blank and the saved one stays.
+- My Buybacks, a page for each member's own sales from every character on their account: buybacks accepted, ISK paid, this month, what is still waiting, the last twelve months, and every contract they made with its programme, key and status.
+- Diagnostic > Health Checks has a Seller Pings check: which webhooks ping the seller, whether SeAT Connector is there, and how many members are linked. A Seller DMs check says whether the switch, SeAT Connector and its bot are in place, which programmes send messages, and how the last week's went.
+- Help has a Recent changes box, and Plugins & Ecosystem lists seller pings, seller messages and the member picker under SeAT Connector.
+
+### Changed
+- Appraisal, My Appraisals, My Buybacks and Help need `view`, `settings` or `admin`. Without one of them, Buyback Manager is not in the sidebar and its pages refuse the account. The public page and the quote links are unchanged.
+- The Appraise buttons in HR Manager and Structure Manager open Buyback Manager's Appraisal page, so they need `view` too.
+- Holding `view` and named on no programme, Contracts, Statistics and Analytics take a member to My Buybacks with a note saying why, instead of an empty page.
+- The permissions say what they now grant. `settings` is called Manage Buyback Programmes, since it reaches only the programmes an admin names you a manager of.
+- Buyback Manager announces itself to Manager Core. With Manager Core 1.2.1 or newer, its Diagnostics shows which version is installed and when it last checked in, and its Watchdog warns if Buyback Manager stops loading or a link to it breaks. With an older Manager Core nothing is sent.
+- Every page except Settings, Appraisal, Help and Diagnostic sits in a dark page body with a tab naming the page, as the other plugins' pages do.
+- Recent dispatches moved from Discord Webhooks to a Settings section of its own, and names each post's webhook and the corporations it covers instead of a webhook number. Diagnostic's list of the last day's dispatches names the scope too.
+- Every page has a class of its own on `.buyback-manager-wrapper` for custom CSS, such as `.statistics-page` or `.my-buybacks-page`. Help's Custom Styling lists them. The two classes 1.0.0 had, `.bb-settings-page` and `.bb-contract-page`, are still there.
+
+### Fixed
+- Settings failed with "Undefined variable $hubMarkets" for a manager who is not an admin while Manager Core had markets set up.
+- The four summary tiles on Statistics showed as plain text with no box, because the stylesheet had no rules for them.
+- Test Connection reported a working Manager Core as failed when Manager Core held no Tritanium price, which it keeps only when a programme's rules or quotes name Tritanium. The test now also reads the items Buyback has Manager Core keep at that market, and a provider that answers without a price shows a note instead of a failure. Only prices too old to use still fail, since they mean Manager Core's price refresh has stopped.
+- Diagnostic's Notification Testing tab showed no webhooks and no dispatches when opened from its tab, because its data was only read when the page was loaded on that tab. It now loads like the other tabs that fill on demand.
+- Diagnostic titled two of its checks "Mc Integration" and "Seat Tables". They read Manager Core Integration and SeAT Tables now.
+
 ## [1.0.0] - 2026-12-01 - The Ecosystem Era: Fair Trade
 
 **Compatibility: first release.** A fresh install has nothing to be compatible with. Moving from a development build is forward-only: the upgrade command carries your programme into the new tables and removes the old ones, so back up first, as the steps at the top of this file say.

@@ -5,12 +5,14 @@ namespace BuybackManager\Services;
 use BuybackManager\Models\BuybackAppraisal;
 use BuybackManager\Models\BuybackContract;
 use BuybackManager\Models\BuybackContractItem;
+use BuybackManager\Models\BuybackDirectMessage;
 use BuybackManager\Models\BuybackNotificationLog;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Seat\Eveapi\Models\Contracts\ContractDetail;
 
@@ -941,6 +943,11 @@ class ContractService
         try {
             $cutoff = now()->subDays(self::NOTIFICATION_LOG_RETENTION_DAYS);
             $deleted = BuybackNotificationLog::where('sent_at', '<', $cutoff)->delete();
+            // A message Discord refused has no sent_at, so its age is when it
+            // was queued.
+            if (Schema::hasTable('buyback_manager_direct_messages')) {
+                $deleted += BuybackDirectMessage::where('created_at', '<', $cutoff)->delete();
+            }
             if ($deleted > 0) {
                 Log::info("[Buyback Manager] Pruned {$deleted} notification log entries older than " . self::NOTIFICATION_LOG_RETENTION_DAYS . ' days');
             }

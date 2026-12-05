@@ -60,6 +60,12 @@ class WebhookDispatcher
 
     private const HTTP_TIMEOUT = 10;
 
+    /** The category an event is heard under, or null for one that has none. */
+    public static function categoryFor(string $eventName): ?string
+    {
+        return self::EVENT_TO_CATEGORY[$eventName] ?? null;
+    }
+
     /**
      * Soft cap on posts per webhook per minute. Discord's documented
      * limit is 30/min; we throttle at 25 to leave headroom for concurrent
@@ -316,11 +322,19 @@ class WebhookDispatcher
     {
         $body = [
             'username' => 'Buyback Manager',
-            'embeds' => [$this->buildEmbed($eventName, $payload)],
+            'embeds' => [$this->buildEmbed($eventName, $payload, $webhook->hidden_details ?? [])],
         ];
 
-        if (! empty($webhook->role_mention)) {
-            $body['content'] = $webhook->role_mention;
+        $content = trim((string) $webhook->role_mention);
+        $seller = $this->sellerMention($eventName, $payload, $webhook);
+        // A seller who is also the member the webhook always mentions is
+        // named once.
+        if ($seller !== null && ! str_contains(str_replace('<@!', '<@', $content), $seller)) {
+            $content = trim($content . ' ' . $seller);
+        }
+
+        if ($content !== '') {
+            $body['content'] = $content;
             $body['allowed_mentions'] = [
                 'parse' => ['roles', 'users'],
             ];
@@ -330,17 +344,35 @@ class WebhookDispatcher
     }
 
     /**
-     * Per-event embed builder. Returns the Discord embed structure
-     * (title, description, color, fields, footer, timestamp).
+     * The seller's Discord mention, when this webhook pings the seller on
+     * this event's category. Null when the contract came from anyone SeAT
+     * Connector cannot place, and the post goes out without it.
      */
-    protected function buildEmbed(string $eventName, array $payload): array
+    protected function sellerMention(string $eventName, array $payload, BuybackWebhook $webhook): ?string
     {
-        $title = $this->titleFor($eventName, $payload);
+        $category = self::categoryFor($eventName);
+        if ($category === null || ! $webhook->pingsSellerFor($category) || ! Features::enabled(Features::SELLER_PINGS)) {
+            return null;
+        }
+
+        return DiscordMemberResolver::mentionForCharacter((int) ($payload['issuer_character_id'] ?? $payload['issuer_id'] ?? 0));
+    }
+
+    /**
+     * Per-event embed builder. Returns the Discord embed structure
+     * (title, description, color, fields, footer, timestamp), without the
+     * details the webhook leaves out.
+     *
+     * @param string[] $hidden BuybackWebhook::DETAIL_* keys
+     */
+    protected function buildEmbed(string $eventName, array $payload, array $hidden = []): array
+    {
+        $title = $this->titleFor($eventName, $payload, $hidden);
         $color = $this->colorFor($eventName);
         $fields = match (true) {
-            str_starts_with($eventName, 'buyback.pricing.') => $this->pricingFields($eventName, $payload),
-            str_starts_with($eventName, 'buyback.feed.') => $this->feedFields($eventName, $payload),
-            default => $this->fieldsFor($eventName, $payload),
+            str_starts_with($eventName, 'buyback.pricing.') => $this->pricingFields($eventName, $payload, $hidden),
+            str_starts_with($eventName, 'buyback.feed.') => $this->feedFields($eventName, $payload, $hidden),
+            default => $this->fieldsFor($eventName, $payload, $hidden),
         };
 
         $embed = [
@@ -358,10 +390,10 @@ class WebhookDispatcher
         return $embed;
     }
 
-    private function titleFor(string $eventName, array $payload): string
+    private function titleFor(string $eventName, array $payload, array $hidden): string
     {
         $contractId = $payload['contract_id'] ?? null;
-        $valueText = isset($payload['total_buyback_value'])
+        $valueText = isset($payload['total_buyback_value']) && ! in_array(BuybackWebhook::DETAIL_PRICES, $hidden, true)
             ? number_format((float) $payload['total_buyback_value'], 2) . ' ISK'
             : null;
 
@@ -407,7 +439,7 @@ class WebhookDispatcher
     /**
      * What failed and since when, and what prices quotes until it answers.
      */
-    private function pricingFields(string $eventName, array $payload): array
+    private function pricingFields(string $eventName, array $payload, array $hidden): array
     {
         $fields = [];
         $add = function (string $name, ?string $value, bool $inline = true) use (&$fields) {
@@ -417,7 +449,7 @@ class WebhookDispatcher
         };
 
         $add('Provider', $this->providerLabel((string) ($payload['provider'] ?? ''))
-            . (! empty($payload['market']) ? ' @ ' . $payload['market'] : ''));
+            . (! empty($payload['market']) && ! in_array(BuybackWebhook::DETAIL_KEY_MARKET, $hidden, true) ? ' @ ' . $payload['market'] : ''));
 
         if ($eventName === 'buyback.pricing.recovered') {
             $add('Not answering since', ! empty($payload['since']) ? $this->formatTime((string) $payload['since']) : null);
@@ -453,7 +485,7 @@ class WebhookDispatcher
      * Where contracts should be coming from, why they are not, and what
      * brings them back.
      */
-    private function feedFields(string $eventName, array $payload): array
+    private function feedFields(string $eventName, array $payload, array $hidden): array
     {
         $fields = [];
         $add = function (string $name, ?string $value, bool $inline = true) use (&$fields) {
@@ -462,7 +494,9 @@ class WebhookDispatcher
             }
         };
 
-        $add('Send to', $payload['send_to'] ?? null);
+        if (! in_array(BuybackWebhook::DETAIL_KEY_MARKET, $hidden, true)) {
+            $add('Send to', $payload['send_to'] ?? null);
+        }
         $since = ! empty($payload['since']) ? $this->formatTime((string) $payload['since']) : null;
 
         if ($eventName === 'buyback.feed.recovered') {
@@ -479,9 +513,27 @@ class WebhookDispatcher
         return $fields;
     }
 
-    private function fieldsFor(string $eventName, array $payload): array
+    private function fieldsFor(string $eventName, array $payload, array $hidden): array
     {
         $fields = [];
+        $hides = fn (string $detail) => in_array($detail, $hidden, true);
+
+        // Taken out of what the post is built from, so no field below can
+        // show them another way.
+        if ($hides(BuybackWebhook::DETAIL_PRICES)) {
+            unset($payload['total_buyback_value'], $payload['haul_fee'], $payload['asked_price'], $payload['deviation_percent']);
+        }
+        if ($hides(BuybackWebhook::DETAIL_FLAGS)) {
+            unset($payload['flags']);
+        }
+        if ($hides(BuybackWebhook::DETAIL_SELLER)) {
+            // The note on a member's alt flag names the member.
+            unset($payload['issuer_character_id'], $payload['issuer_id'], $payload['seller_note']);
+        }
+        if ($hides(BuybackWebhook::DETAIL_KEY_MARKET)) {
+            unset($payload['appraisal_public_id'], $payload['attempted_appraisal_key'], $payload['market'],
+                $payload['provider'], $payload['send_to'], $payload['target_type']);
+        }
 
         if (isset($payload['total_buyback_value'])) {
             $fields[] = [

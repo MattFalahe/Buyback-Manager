@@ -1,15 +1,20 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Pricing Rules')
 @section('page_header', 'Pricing Rules - ' . ($setting->corporation->name ?? 'Unknown'))
 
 @push('head')
     @include("buyback-manager::settings._settings_styles")
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
-    <div class="buyback-manager-wrapper">
+@section('bb-page-class', 'pricing-rules-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-sliders-h', 'label' => 'Pricing Rules'])
+@endsection
+
+@section('bb-body')
         <!-- Back Button -->
         <div class="card card-dark">
             <div class="card-body">
@@ -339,7 +344,6 @@
                 <p class="text-muted">Exclusions win in either mode: an excluded item is not accepted, unless a rule names that exact item.</p>
             </div>
         </div>
-    </div>
 @endsection
 
 @push('javascript')

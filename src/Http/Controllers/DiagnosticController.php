@@ -7,6 +7,7 @@ use BuybackManager\Jobs\ImportPackagedVolumes;
 use BuybackManager\Jobs\SyncContracts;
 use BuybackManager\Models\BuybackContract;
 use BuybackManager\Models\BuybackContractItem;
+use BuybackManager\Models\BuybackDirectMessage;
 use BuybackManager\Models\BuybackLocationRule;
 use BuybackManager\Models\BuybackPackagedVolume;
 use BuybackManager\Models\BuybackPriceCache;
@@ -15,14 +16,18 @@ use BuybackManager\Models\BuybackProgrammeAccess;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSubscribedType;
 use BuybackManager\Models\BuybackSyncStatus;
+use BuybackManager\Models\BuybackWebhook;
 use BuybackManager\Services\ContractFeedHealth;
 use BuybackManager\Services\ContractService;
 use BuybackManager\Services\DevBuildUpgrade;
+use BuybackManager\Services\DiscordMemberResolver;
+use BuybackManager\Services\Features;
 use BuybackManager\Services\LocationResolver;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\Pricing\PriceProviderService;
 use BuybackManager\Services\ProgrammeAccess;
 use BuybackManager\Services\SdeVolumes;
+use BuybackManager\Services\SellerDirectMessages;
 use BuybackManager\Services\VolumeLookup;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -75,6 +80,8 @@ class DiagnosticController extends Controller
         'buyback_manager_location_rules',
         'buyback_manager_packaged_volumes',
         'buyback_manager_programme_access',
+        'buyback_manager_features',
+        'buyback_manager_direct_messages',
     ];
 
     /**
@@ -164,6 +171,8 @@ class DiagnosticController extends Controller
             'structure_owners' => $this->checkStructureOwners(),
             'member_rates' => $this->checkMemberRates(),
             'open_in_game' => $this->checkOpenInGame(),
+            'seller_pings' => $this->checkSellerPings(),
+            'seller_dms' => $this->checkSellerDms(),
             'appraisal_activity' => $this->checkAppraisalActivity(),
             'event_log' => $this->checkEventLog($forceRefresh),
         ];
@@ -845,6 +854,10 @@ class DiagnosticController extends Controller
      */
     private function checkOpenInGame(): array
     {
+        if (! Features::switchedOn(Features::OPEN_IN_GAME)) {
+            return ['status' => 'info', 'message' => 'Open in game is switched off on the Features tab, for every programme'];
+        }
+
         $on = BuybackSetting::with('corporation')->where('open_in_game', true)->get();
         if ($on->isEmpty()) {
             return ['status' => 'info', 'message' => 'Open in game is off for every programme'];
@@ -881,6 +894,131 @@ class DiagnosticController extends Controller
             'message' => $status['characters'] > 0
                 ? 'The button works for characters that logged in with the scope. Anyone else logs out of SeAT and back in with their main, then links any alt again.'
                 : 'SeAT asks for the scope, but no character has logged in with it yet. Each user logs out of SeAT and back in with their main, then links any alt again.',
+            'details' => $details,
+        ];
+    }
+
+    /**
+     * Whether the webhooks that ping the seller can find anyone. SeAT
+     * Connector has to be there, and sellers have to have linked Discord.
+     * A seller nobody can find is still posted, only without the ping.
+     */
+    private function checkSellerPings(): array
+    {
+        if (! Features::switchedOn(Features::SELLER_PINGS)) {
+            return ['status' => 'info', 'message' => 'Seller pings are switched off on the Features tab, so no webhook pings the seller'];
+        }
+
+        $pinging = BuybackWebhook::where('enabled', true)->get()
+            ->filter(fn (BuybackWebhook $webhook) => ! empty($webhook->seller_mention_categories));
+        $connector = DiscordMemberResolver::isAvailable();
+        $linked = $connector ? count(DiscordMemberResolver::linkedMembers()) : 0;
+
+        if ($pinging->isEmpty()) {
+            return [
+                'status' => 'info',
+                'message' => 'No enabled webhook pings the seller'
+                    . ($connector ? '. SeAT Connector links ' . $linked . ' ' . ($linked === 1 ? 'member' : 'members') . ' to Discord.' : ''),
+            ];
+        }
+
+        $details = [
+            'Webhooks' => $pinging->map(fn (BuybackWebhook $webhook) => $webhook->name . ': '
+                . collect($webhook->seller_mention_categories)->map(fn ($c) => BuybackWebhook::categoryLabel($c))->implode(', '))->implode('; '),
+        ];
+
+        if (! $connector) {
+            return [
+                'status' => 'warn',
+                'message' => $pinging->count() . ' ' . ($pinging->count() === 1 ? 'webhook pings' : 'webhooks ping')
+                    . ' the seller, but SeAT Connector is not installed, so no seller is found and every post goes out without the ping.',
+                'details' => $details,
+            ];
+        }
+
+        $details['Members linked to Discord'] = (string) $linked;
+
+        if ($linked === 0) {
+            return [
+                'status' => 'warn',
+                'message' => 'No member has linked a Discord account in SeAT Connector yet, so no seller is pinged.',
+                'details' => $details,
+            ];
+        }
+
+        return [
+            'status' => 'ok',
+            'message' => 'A contract from any character on a member\'s account linked to Discord, alts included, pings them. One from someone without a linked account is posted without the ping.',
+            'details' => $details,
+        ];
+    }
+
+    /**
+     * Whether direct messages to sellers can go out: the switch on, SeAT
+     * Connector and its Discord bot set up, a programme that sends them, and
+     * how the last week's went. A seller who takes no DMs is refused by
+     * Discord, which is normal and not a fault.
+     */
+    private function checkSellerDms(): array
+    {
+        $connector = DiscordMemberResolver::isAvailable();
+        $bot = SellerDirectMessages::botReady();
+
+        if (! Features::switchedOn(Features::SELLER_DMS)) {
+            return [
+                'status' => 'info',
+                'message' => 'Seller DMs are off on the Features tab'
+                    . ($connector && $bot ? '' : '. They need SeAT Connector with its Discord bot set up'),
+            ];
+        }
+
+        $programmes = BuybackSetting::with('corporation')->get()
+            ->filter(fn (BuybackSetting $setting) => ! empty($setting->seller_dm_categories));
+        $details = [
+            'SeAT Connector' => $connector ? 'installed' : 'not installed',
+            'Discord bot' => $bot ? 'set up' : 'not set up',
+            'Programmes' => $programmes->isEmpty() ? 'none' : $programmes->map(fn (BuybackSetting $setting) => ($setting->corporation->name ?? ('Corporation #' . $setting->corporation_id)) . ': '
+                . collect($setting->seller_dm_categories)->map(fn ($c) => BuybackWebhook::categoryLabel($c))->implode(', '))->implode('; '),
+        ];
+
+        if (! $connector || ! $bot) {
+            return [
+                'status' => 'warn',
+                'message' => 'Seller DMs are switched on, but ' . (! $connector ? 'SeAT Connector is not installed' : 'SeAT Connector has no Discord bot set up') . ', so nothing is sent.',
+                'details' => $details,
+            ];
+        }
+
+        if ($programmes->isEmpty()) {
+            return [
+                'status' => 'info',
+                'message' => 'Seller DMs are on, but no programme sends one yet. Each programme picks its events in its own settings.',
+                'details' => $details,
+            ];
+        }
+
+        $counts = Schema::hasTable('buyback_manager_direct_messages')
+            ? BuybackDirectMessage::where('created_at', '>=', now()->subDays(7))
+                ->selectRaw('status, count(*) as n')
+                ->groupBy('status')
+                ->pluck('n', 'status')
+                ->map(fn ($n) => (int) $n)
+                ->all()
+            : [];
+        $details['Last 7 days'] = ($counts['sent'] ?? 0) . ' sent, ' . ($counts['refused'] ?? 0) . ' refused by Discord, '
+            . ($counts['failed'] ?? 0) . ' failed, ' . (($counts['pending'] ?? 0) + ($counts['skipped'] ?? 0)) . ' waiting or skipped';
+
+        if (($counts['failed'] ?? 0) > 0) {
+            return [
+                'status' => 'warn',
+                'message' => $counts['failed'] . ' direct ' . ($counts['failed'] === 1 ? 'message' : 'messages') . ' to sellers failed in the last 7 days. Recent Dispatches in Settings shows why.',
+                'details' => $details,
+            ];
+        }
+
+        return [
+            'status' => 'ok',
+            'message' => 'Sellers linked to Discord get a direct message for the events each programme picks. A seller who takes no DMs from the server is noted as refused and not tried again.',
             'details' => $details,
         ];
     }
@@ -1566,14 +1704,19 @@ class DiagnosticController extends Controller
             ];
         })->all();
 
-        $recent = \BuybackManager\Models\BuybackNotificationLog::with('webhook')
+        $recent = \BuybackManager\Models\BuybackNotificationLog::with('webhook.corporation')
             ->where('sent_at', '>=', \Carbon\Carbon::now()->subDay())
             ->orderBy('sent_at', 'desc')
             ->limit(50)
             ->get()
             ->map(fn($row) => [
                 'sent_at' => (string) $row->sent_at,
-                'webhook_name' => $row->webhook->name ?? ('#' . $row->webhook_id),
+                'webhook_name' => $row->webhook->name ?? ('#' . $row->webhook_id . ', since deleted'),
+                'scope' => match (true) {
+                    $row->webhook === null => 'Unknown',
+                    $row->webhook->corporation_id === null => 'Global (all corps)',
+                    default => $row->webhook->corporation->name ?? ('Corp #' . $row->webhook->corporation_id),
+                },
                 'event_name' => $row->event_name,
                 'status' => $row->status,
                 'status_class' => $statusClass($row->status),

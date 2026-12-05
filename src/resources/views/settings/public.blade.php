@@ -1,15 +1,20 @@
-@extends('web::layouts.grids.12')
+@extends('buyback-manager::layouts.page')
 
 @section('title', 'Buyback Manager - Public Page')
 @section('page_header', 'Buyback Manager - Public Page')
 
 @push('head')
     @include("buyback-manager::settings._settings_styles")
-    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('vendor/buyback-manager/css/buyback-manager.css') }}?v=9">
 @endpush
 
-@section('content')
-<div class="buyback-manager-wrapper">
+@section('bb-page-class', 'public-settings-page')
+
+@section('bb-tabs')
+    @include('buyback-manager::partials.page-tab', ['icon' => 'fa-globe', 'label' => 'Public Page'])
+@endsection
+
+@section('bb-body')
 
 
     <div class="card card-dark">
@@ -211,7 +216,6 @@
 
         </div>
     </div>
-</div>
 @endsection
 
 @push('javascript')

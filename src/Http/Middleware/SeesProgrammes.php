@@ -2,30 +2,34 @@
 
 namespace BuybackManager\Http\Middleware;
 
+use BuybackManager\Http\Controllers\Traits\ScopesCorporationAccess;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 /**
- * The Contracts, Statistics, Analytics and Help pages open for any of the
- * three permissions: a viewer watches a programme, a manager runs one and
- * sees its contracts too, and an admin sees them all. Which programmes
- * each sees is decided in the controllers.
+ * Contracts, Statistics and Analytics: a programme's own pages. They open
+ * for any of the three permissions, and each shows only the programmes its
+ * reader is named on, a viewer's with view and a manager's with settings;
+ * an admin sees them all. Someone named on none, as a line member is, has
+ * nothing to see there and is sent to My Buybacks, which shows their own.
  */
 class SeesProgrammes
 {
-    public const PERMISSIONS = ['buyback-manager.view', 'buyback-manager.settings', 'buyback-manager.admin'];
+    use ScopesCorporationAccess;
+
+    public const PERMISSIONS = UsesBuyback::PERMISSIONS;
 
     public function handle(Request $request, Closure $next)
     {
-        $user = $request->user();
-
-        foreach (self::PERMISSIONS as $permission) {
-            if ($user && $user->can($permission)) {
-                return $next($request);
-            }
+        if (! UsesBuyback::allows($request->user())) {
+            throw new AccessDeniedHttpException('Buyback Manager\'s contracts need the view, settings or admin permission.');
         }
 
-        throw new AccessDeniedHttpException('Buyback Manager\'s contracts need the view, settings or admin permission.');
+        if ($this->allowedCorporationIds($request) === []) {
+            return redirect()->route('buyback-manager.my-buybacks.index')->with('bb_not_named', true);
+        }
+
+        return $next($request);
     }
 }

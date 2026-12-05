@@ -21,24 +21,32 @@ use Illuminate\Support\Facades\Log;
  *      categories cover the event, checks buyback_manager_notification_log
  *      so nothing is sent twice, then posts.
  *
- * Both paths are best-effort: a failure in one never blocks the other,
- * and a failure in either never blocks the calling domain operation.
- * The contract row in the database is what counts; events and webhooks
- * only report on it.
+ *   3. SellerDirectMessages, which queues a direct message to the seller
+ *      when the Seller DMs switch is on, the programme sends one for this
+ *      event, and SeAT Connector links the seller to Discord.
+ *
+ * Every path is best-effort: a failure in one never blocks the others,
+ * and a failure in any never blocks the calling domain operation.
+ * The contract row in the database is what counts; events, webhooks and
+ * messages only report on it.
  */
 class EventPublisher
 {
     protected WebhookDispatcher $webhookDispatcher;
 
-    public function __construct(WebhookDispatcher $webhookDispatcher)
+    protected SellerDirectMessages $sellerMessages;
+
+    public function __construct(WebhookDispatcher $webhookDispatcher, ?SellerDirectMessages $sellerMessages = null)
     {
         $this->webhookDispatcher = $webhookDispatcher;
+        $this->sellerMessages = $sellerMessages ?? new SellerDirectMessages();
     }
 
     public function publish(string $eventName, array $payload): void
     {
         $this->publishToManagerCore($eventName, $payload);
         $this->publishToWebhooks($eventName, $payload);
+        $this->publishToSeller($eventName, $payload);
     }
 
     /**
@@ -90,6 +98,15 @@ class EventPublisher
             $this->webhookDispatcher->dispatch($eventName, $payload);
         } catch (\Throwable $e) {
             Log::warning('[Buyback Manager] Webhook dispatch failed for ' . $eventName . ': ' . $e->getMessage());
+        }
+    }
+
+    protected function publishToSeller(string $eventName, array $payload): void
+    {
+        try {
+            $this->sellerMessages->queue($eventName, $payload);
+        } catch (\Throwable $e) {
+            Log::warning('[Buyback Manager] Could not queue the seller\'s direct message for ' . $eventName . ': ' . $e->getMessage());
         }
     }
 }

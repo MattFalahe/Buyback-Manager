@@ -2,6 +2,6 @@
 
 return [
     'view' => 'View Buyback Manager',
-    'settings' => 'Manage Buyback Settings',
+    'settings' => 'Manage Buyback Programmes',
     'admin' => 'Admin',
 ];

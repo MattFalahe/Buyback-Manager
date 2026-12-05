@@ -4,6 +4,7 @@ namespace BuybackManager\Http\Controllers;
 
 use BuybackManager\Http\Controllers\Traits\ScopesCorporationAccess;
 use BuybackManager\Integrations\ManagerCoreIntegration;
+use BuybackManager\Models\BuybackDirectMessage;
 use BuybackManager\Models\BuybackLocationRule;
 use BuybackManager\Models\BuybackPriceStatus;
 use BuybackManager\Models\BuybackPricingRule;
@@ -11,6 +12,8 @@ use BuybackManager\Models\BuybackProgrammeAccess;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Services\BuybackPublicService;
+use BuybackManager\Services\Ecosystem\PluginStatus;
+use BuybackManager\Services\Features;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\ProgrammeAccess;
 use BuybackManager\Services\TypeFinder;
@@ -19,19 +22,18 @@ use BuybackManager\Services\Pricing\Reprocessing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Seat\Eveapi\Models\Alliances\Alliance;
 use Seat\Eveapi\Models\Corporation\CorporationInfo;
 use Seat\Eveapi\Models\Sde\InvCategory;
 use Seat\Eveapi\Models\Sde\InvGroup;
+use Seat\Eveapi\Models\Sde\InvType;
 use Seat\Web\Http\Controllers\Controller;
 
 class SettingsController extends Controller
 {
     use ScopesCorporationAccess;
-
-    /** Tritanium: traded at every hub, so any working provider prices it. */
-    private const TEST_TYPE_ID = 34;
 
     /** What a programme's optional fields start at, matching the add form. */
     public const FIELD_DEFAULTS = [
@@ -42,6 +44,13 @@ class SettingsController extends Controller
         'appraisal_item_retention_days' => 14,
         'appraisal_retention_days' => 180,
         'member_bonus' => 0.00,
+    ];
+
+    /** The master switches as the Features tab names them. */
+    public const FEATURE_LABELS = [
+        Features::SELLER_DMS => 'Seller DMs',
+        Features::SELLER_PINGS => 'Seller pings in channel',
+        Features::OPEN_IN_GAME => 'Open in game',
     ];
 
     protected PriceProviderService $priceProvider;
@@ -117,7 +126,7 @@ class SettingsController extends Controller
             ->get();
         $allCategories = \BuybackManager\Models\BuybackWebhook::ALL_CATEGORIES;
         // A global webhook's posts are about every corporation's contracts.
-        $recentLog = \BuybackManager\Models\BuybackNotificationLog::query()
+        $recentLog = \BuybackManager\Models\BuybackNotificationLog::with('webhook.corporation')
             ->when(! $managesEveryCorporation, fn ($query) => $query->whereIn(
                 'webhook_id', $webhooks->whereNotNull('corporation_id')->pluck('id')->all()
             ))
@@ -128,11 +137,30 @@ class SettingsController extends Controller
         $roleProviderAvailable = \BuybackManager\Services\DiscordRoleResolver::isAvailable();
         $roleProviderLabel = \BuybackManager\Services\DiscordRoleResolver::providerLabel();
         $roleLookup = $roleProviderAvailable ? \BuybackManager\Services\DiscordRoleResolver::roleLookupMap() : [];
+        $memberProviderAvailable = \BuybackManager\Services\DiscordMemberResolver::isAvailable();
+        $memberLookup = $memberProviderAvailable ? \BuybackManager\Services\DiscordMemberResolver::memberLookupMap() : [];
 
         $routingMap = $this->buildRoutingMap($webhooks);
 
         // Read once: whether SeAT asks for the scope, and how many hold it.
         $openInGame = (new OpenInGame())->status();
+
+        // What each feature that needs another plugin finds here, for the
+        // badges beside its settings, and the master switches.
+        $pluginNeeds = PluginStatus::forSettings();
+        $features = $this->featureSwitches($pluginNeeds);
+
+        // The last messages to sellers, for this user's programmes only.
+        $recentDms = Schema::hasTable('buyback_manager_direct_messages')
+            ? BuybackDirectMessage::query()
+                ->when(! $managesEveryCorporation, fn ($query) => $query->whereIn('corporation_id', $allowed))
+                ->orderByDesc('id')
+                ->limit(50)
+                ->get()
+            : collect();
+        $dmSellers = $recentDms->isEmpty() ? collect() : DB::table('character_infos')
+            ->whereIn('character_id', $recentDms->pluck('character_id')->unique()->all())
+            ->pluck('name', 'character_id');
 
         return view('buyback-manager::settings.index', compact(
             'openInGame',
@@ -150,12 +178,79 @@ class SettingsController extends Controller
             'roleProviderAvailable',
             'roleProviderLabel',
             'roleLookup',
+            'memberProviderAvailable',
+            'memberLookup',
             'routingMap',
             'managesEveryCorporation',
             'scopeCorporations',
             'access',
-            'roleOptions'
+            'roleOptions',
+            'pluginNeeds',
+            'features',
+            'recentDms',
+            'dmSellers'
         ));
+    }
+
+    /**
+     * Flip a master switch on the Features tab. Admin only, since a switch
+     * covers every programme. A feature whose plugin is missing cannot be
+     * switched on.
+     */
+    public function updateFeature(Request $request)
+    {
+        $this->authorizeAdmin($request, 'Only a Buyback Manager admin can switch features on or off.');
+
+        $validated = $request->validate([
+            'feature' => 'required|in:' . implode(',', array_keys(Features::DEFAULTS)),
+            'enabled' => 'required|boolean',
+        ]);
+
+        $on = (bool) $validated['enabled'];
+        $label = self::FEATURE_LABELS[$validated['feature']] ?? $validated['feature'];
+        $back = redirect()->to(route('buyback-manager.settings.index') . '#features');
+
+        if (! Features::set($validated['feature'], $on, $request->user()?->id)) {
+            return $back->with('error', $label . ' cannot be switched on until the plugins it needs are on this server.');
+        }
+
+        return $back->with('success', $label . ' switched ' . ($on ? 'on' : 'off') . ' for every programme.');
+    }
+
+    /**
+     * Each master switch: whether it is on, whether it can work here, what
+     * it needs, and who last set it.
+     *
+     * @param  array<string, array>  $pluginNeeds  from PluginStatus::forSettings()
+     */
+    protected function featureSwitches(array $pluginNeeds): array
+    {
+        $rows = Features::rows();
+        $setBy = DB::table('users')
+            ->whereIn('id', collect($rows)->pluck('updated_by')->filter()->unique()->all())
+            ->pluck('name', 'id');
+
+        $needs = [
+            Features::SELLER_DMS => $pluginNeeds['seller-dms'] ?? null,
+            Features::SELLER_PINGS => $pluginNeeds['seller-pings'] ?? null,
+            Features::OPEN_IN_GAME => null,
+        ];
+
+        $switches = [];
+        foreach (self::FEATURE_LABELS as $key => $label) {
+            $row = $rows[$key] ?? null;
+            $switches[$key] = [
+                'label' => $label,
+                'switched_on' => Features::switchedOn($key),
+                'available' => Features::available($key),
+                'default' => Features::DEFAULTS[$key],
+                'needs' => $needs[$key],
+                'set_by' => $row && $row->updated_by ? ($setBy[$row->updated_by] ?? null) : null,
+                'set_at' => $row?->updated_at,
+            ];
+        }
+
+        return $switches;
     }
 
     /**
@@ -238,6 +333,8 @@ class SettingsController extends Controller
             'seller_alliance_id' => 'nullable|integer|exists:alliances,alliance_id',
             'member_bonus' => 'nullable|numeric|min:0|max:' . BuybackSetting::MAX_MEMBER_PERCENTAGE,
             'open_in_game' => 'boolean',
+            'seller_dm_categories' => 'nullable|array',
+            'seller_dm_categories.*' => 'string|in:' . implode(',', \BuybackManager\Models\BuybackWebhook::SELLER_CATEGORIES),
             'max_deviation_percent' => 'nullable|numeric|min:0|max:100',
             'thin_market_guard_percent' => 'nullable|numeric|min:0|max:1000',
             'appraisal_stale_hours' => 'nullable|integer|min:1|max:720',
@@ -294,6 +391,17 @@ class SettingsController extends Controller
         $validated['enabled'] = $request->has('enabled');
         $validated['fallback_to_jita'] = $request->has('fallback_to_jita');
         $validated['open_in_game'] = $request->has('open_in_game');
+
+        // A form loaded before the boxes existed carries no marker, and
+        // leaves the saved events alone rather than clearing them.
+        if ($request->has('seller_dm_categories_shown')) {
+            $validated['seller_dm_categories'] = array_values(array_intersect(
+                \BuybackManager\Models\BuybackWebhook::SELLER_CATEGORIES,
+                (array) ($validated['seller_dm_categories'] ?? [])
+            ));
+        } else {
+            unset($validated['seller_dm_categories']);
+        }
 
         // Capture the previous state so we can detect provider transitions
         // and reconcile Manager Core. The add form can also land on an
@@ -386,8 +494,8 @@ class SettingsController extends Controller
     /**
      * Live-test the provider config currently entered in the form (does
      * NOT require saving). POST body shape mirrors the form fields plus
-     * a `provider` selector. Returns JSON {success, message} for the
-     * Test Connection button's inline status indicator.
+     * a `provider` selector. Returns JSON {success, status, message} for
+     * the Test Connection button's inline status indicator.
      *
      * It asks the provider alone, changing nothing: no fallback, no cached
      * prices and no alert, so a test never hides a provider that is down.
@@ -426,7 +534,19 @@ class SettingsController extends Controller
             'fallback_to_jita' => false,
         ]);
 
-        $provider = $request->input('provider');
+        return response()->json($this->providerTest($request->input('provider'), $transient));
+    }
+
+    /**
+     * The Test Connection answer for one provider. A provider that answered
+     * without a price is reachable, so that is a note rather than a failure,
+     * unless Manager Core holds only prices too old to use, which means its
+     * price refresh has stopped.
+     *
+     * @return array{success: bool, status: string, message: string}  status is ok, note or fail
+     */
+    protected function providerTest(string $provider, BuybackSetting $transient): array
+    {
         $label = $this->priceProvider->providerLabel($provider);
 
         // With an admin's override in force the named provider is set aside,
@@ -435,46 +555,66 @@ class SettingsController extends Controller
             && ! $this->priceProvider->managerCoreSourceFor($transient)['overridden']) {
             $problem = $this->priceProvider->managerCoreProviderProblem($transient);
             if ($problem !== null) {
-                return response()->json(['success' => false, 'message' => $problem]);
+                return $this->testResult('fail', $problem);
             }
         }
 
         try {
-            $answer = $this->priceProvider->tryProvider($provider, $transient, [self::TEST_TYPE_ID]);
-            $via = $this->priceProvider->managerCoreProviderAt($transient, $answer['market']);
+            $marketKey = $this->priceProvider->marketFor($transient, $provider);
+            $via = $this->priceProvider->managerCoreProviderAt($transient, $marketKey);
+            $asked = $this->priceProvider->testTypeIds($provider, $marketKey, $via);
+            $answer = $this->priceProvider->tryProvider($provider, $transient, $asked);
             $market = $this->priceProvider->pricedAtName($answer['market'], $via);
         } catch (\Throwable $e) {
             Log::warning('[Buyback Manager] Provider test failed: ' . $e->getMessage());
 
-            return response()->json(['success' => false, 'message' => 'The test could not run. The SeAT log has the reason.']);
+            return $this->testResult('fail', 'The test could not run. The SeAT log has the reason.');
         }
 
         if ($answer['error'] !== null) {
-            return response()->json([
-                'success' => false,
-                'message' => $label . ' did not answer: ' . Str::limit($answer['error'], 200),
-            ]);
+            return $this->testResult('fail', $label . ' did not answer: ' . Str::limit($answer['error'], 200));
         }
 
-        $sides = $answer['prices'][self::TEST_TYPE_ID] ?? null;
-        if ($sides === null) {
-            $message = "{$label} answered, but had no Tritanium price at {$market}.";
-            if ($provider === PriceProviderService::PROVIDER_MANAGER_CORE) {
-                // Manager Core fetches a provider's prices only for the items
-                // a plugin subscribed to, on its own worker.
-                $message = $via !== ''
-                    ? 'Manager Core can price ' . $this->priceProvider->marketName($answer['market']) . ' through ' . $this->priceProvider->managerCoreProviderLabel($via)
-                        . ', but holds no Tritanium price through it yet. Saving asks it to fetch the items your rules name, and each quote the items it prices.'
-                    : "Manager Core answered, but holds no Tritanium price at {$market} yet. A quote asks it to fetch the items it needs.";
+        foreach ($asked as $typeId) {
+            if (isset($answer['prices'][$typeId])) {
+                $sides = $answer['prices'][$typeId];
+
+                return $this->testResult('ok', $this->testTypeName($typeId) . " at {$market}: buy " . $this->isk($sides['buy']) . ', sell ' . $this->isk($sides['sell']));
             }
-
-            return response()->json(['success' => false, 'message' => $message]);
         }
 
-        return response()->json([
-            'success' => true,
-            'message' => "Tritanium at {$market}: buy " . $this->isk($sides['buy']) . ', sell ' . $this->isk($sides['sell']),
-        ]);
+        if ($provider !== PriceProviderService::PROVIDER_MANAGER_CORE) {
+            return $this->testResult('note', "{$label} answered, but had no Tritanium price at {$market}.");
+        }
+
+        if (! empty($answer['stale'])) {
+            return $this->testResult('fail', "Manager Core holds prices at {$market}, but none from the last "
+                . PriceProviderService::MC_PRICE_STALENESS_HOURS . ' hours. Check that its price refresh is running.');
+        }
+
+        // Manager Core fetches prices only for the items a plugin subscribed
+        // to, on its own worker, so a reachable Manager Core can still hold
+        // none for Buyback.
+        return $this->testResult('note', count($asked) > 1
+            ? "Manager Core is connected, but holds no price at {$market} yet for the items Buyback asked it to keep there. They come in with its next price run."
+            : "Manager Core is connected, but holds no price at {$market} for Buyback yet. Saving asks it to fetch the items your rules name, and each quote the items it prices.");
+    }
+
+    /** @return array{success: bool, status: string, message: string} */
+    private function testResult(string $status, string $message): array
+    {
+        return ['success' => $status !== 'fail', 'status' => $status, 'message' => $message];
+    }
+
+    private function testTypeName(int $typeId): string
+    {
+        try {
+            $name = InvType::where('typeID', $typeId)->value('typeName');
+        } catch (\Throwable $e) {
+            $name = null;
+        }
+
+        return $name ? (string) $name : ($typeId === PriceProviderService::TEST_TYPE_ID ? 'Tritanium' : 'Item ' . $typeId);
     }
 
     /**
