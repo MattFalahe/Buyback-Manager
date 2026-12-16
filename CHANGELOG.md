@@ -92,6 +92,18 @@ And any schedule row for a `buyback-manager:` command this install doesn't have.
 
 Manager Core needs nothing. Its pricing preference and item subscriptions for Buyback are kept, and Buyback carries on with them.
 
+## [Unreleased]
+
+**Compatibility: backwards compatible.** No migrations. Nothing stored changes, and no review flag is set or cleared on a contract already seen.
+
+### Added
+- A contract's page holds the contract against its quote, item by item, when the contract in game does not hold what was quoted: how many of each item were quoted, how many the contract holds, the difference, and what that is worth at the quote's own prices. The page listed only the quote before, so a contract flagged because its items do not match the appraisal never said which items, or by how much. An item the quote never priced shows with no price. One the quote turned away is listed and counts as no difference, as it already did for the flag. A difference SeAT read after the contract was first seen shows too, without a flag, and the page says why.
+- Diagnostic's Contract Trace holds the contract against its quote the same way.
+- A Details button beside each contract's ID on Contracts. Clicking anywhere else on the row still opens the contract.
+
+### Changed
+- On a contract's page the item list is called Items as quoted, since it is the quote's lines, kept as the payout record, not what the contract holds.
+
 ## [1.0.1] - 2026-12-05 - Seller Pings and Permissions
 
 **Compatibility: backwards compatible, with one thing to do.** Two migrations add columns to the webhooks and settings tables and two new tables, and change nothing already stored. Every webhook keeps working as it did: none pings the seller or leaves anything out until you tick it. No seller is sent a direct message until an admin switches Seller DMs on and a programme ticks its events. Seller pings and Open in game stay on, as in 1.0.0. Appraisal, My Appraisals and Help now need one of Buyback Manager's permissions, so **give your members a SeAT role with `buyback-manager.view` when you update**, or they lose Appraisal in SeAT. The public page is unaffected and still needs no account.

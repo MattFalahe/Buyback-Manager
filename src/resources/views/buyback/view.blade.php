@@ -28,6 +28,8 @@
             : (abs($deviation) < 0.005 ? 'exactly as quoted' : ($deviation > 0 ? '+' : '') . number_format($deviation, 2) . '% on the quote');
         $units = $contract->items->sum('quantity');
         $lineTotal = (float) $contract->items->sum('total_value');
+        $itemsFlagged = in_array(\BuybackManager\Models\BuybackContract::FLAG_ITEM_MISMATCH, $contract->flags(), true);
+        $showItemCheck = $itemCheck !== null && ($itemCheck['differs'] || $itemsFlagged);
     @endphp
         @include('buyback-manager::buyback._open_in_game_banner', ['oig' => $oig])
 
@@ -95,6 +97,9 @@
                             @foreach($contract->flagLabels() as $label)
                                 <span class="d-block">{{ $label }}</span>
                             @endforeach
+                            @if($showItemCheck && $itemsFlagged)
+                                <a href="#item-check" class="d-block"><i class="fas fa-arrow-down"></i> See which items differ</a>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -161,9 +166,16 @@
             </div>
         </div>
 
+        @if($showItemCheck)
+            @include('buyback-manager::buyback._item_check', ['itemCheck' => $itemCheck, 'contract' => $contract])
+        @endif
+
+        {{-- The quote's lines, kept with the contract as its payout record.
+             What EVE says the contract holds is in the card above when the
+             two differ. --}}
         <div class="card card-dark">
             <div class="card-header">
-                <h3 class="card-title"><i class="fas fa-boxes"></i> Contract items</h3>
+                <h3 class="card-title"><i class="fas fa-boxes"></i> Items as quoted</h3>
             </div>
             <div class="card-body p-0">
                 @if($contract->items->isEmpty())

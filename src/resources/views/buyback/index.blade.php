@@ -117,6 +117,9 @@
                             <tr class="contract-row" data-contract-id="{{ $contract->id }}">
                                 <td data-order="{{ $contract->contract_id }}" data-search="{{ $contract->contract_id }}">
                                     {{ $contract->contract_id }}
+                                    <a href="{{ route('buyback-manager.contracts.show', $contract->id) }}" class="btn btn-xs btn-bb-primary text-nowrap" title="The contract, its quote and what it holds">
+                                        <i class="fas fa-search"></i> Details
+                                    </a>
                                     @include('buyback-manager::buyback._open_in_game', ['contract' => $contract, 'oig' => $oig])
                                 </td>
                                 <td>

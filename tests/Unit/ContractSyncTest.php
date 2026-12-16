@@ -10,6 +10,7 @@ use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Services\AppraisalMatcher;
 use BuybackManager\Services\AppraisalRecordService;
+use BuybackManager\Services\ContractItemCheck;
 use BuybackManager\Services\ContractService;
 use BuybackManager\Services\LocationResolver;
 use BuybackManager\Tests\RecordingPublisher;
@@ -1195,5 +1196,199 @@ class ContractSyncTest extends TestCase
         $row = BuybackContract::where('contract_id', $contractId)->first();
         $this->assertSame([BuybackContract::FLAG_UNKNOWN_KEY, BuybackContract::FLAG_MEMBER_ALT], $row->flags());
         $this->assertSame('belongs to Main Pilot, who is in Test Corp', $row->seller_note);
+    }
+
+    private const VANADINITE = 62489;
+    private const MONAZITE = 62507;
+    private const NOCXIUM = 38;
+
+    private static function namedTypes(): void
+    {
+        Schema::create('invTypes', function (Blueprint $table) {
+            $table->unsignedInteger('typeID')->primary();
+            $table->unsignedInteger('groupID');
+            $table->string('typeName');
+            $table->double('volume')->nullable();
+        });
+        DB::table('invTypes')->insert([
+            ['typeID' => self::TRITANIUM, 'groupID' => 18, 'typeName' => 'Tritanium', 'volume' => 0.01],
+            ['typeID' => self::NOCXIUM, 'groupID' => 18, 'typeName' => 'Nocxium', 'volume' => 0.01],
+            ['typeID' => self::VANADINITE, 'groupID' => 1921, 'typeName' => 'Compressed Vanadinite', 'volume' => 0.1],
+            ['typeID' => self::MONAZITE, 'groupID' => 1923, 'typeName' => 'Compressed Monazite', 'volume' => 0.1],
+        ]);
+    }
+
+    /** @param list<array{0: int, 1: int, 2: float}> $lines  type, quantity, line total */
+    private function quoteOf(string $key, array $lines, array $excluded = []): BuybackAppraisal
+    {
+        $total = array_sum(array_column($lines, 2));
+        $appraisal = BuybackAppraisal::create([
+            'public_id' => $key,
+            'corporation_id' => self::CORP,
+            'total_market_value' => $total,
+            'total_buyback_value' => $total,
+            'market' => 'jita',
+            'provider' => 'janice',
+            'excluded_json' => $excluded,
+        ]);
+        DB::table('buyback_manager_appraisals')->where('id', $appraisal->id)->update(['created_at' => '2026-11-21 10:00:00']);
+        foreach ($lines as [$typeId, $quantity, $lineTotal]) {
+            BuybackAppraisalItem::insert([[
+                'appraisal_id' => $appraisal->id,
+                'type_id' => $typeId,
+                'quantity' => $quantity,
+                'market_price' => round($lineTotal / $quantity, 2),
+                'buyback_price' => round($lineTotal / $quantity, 2),
+                'percentage' => 100,
+                'total_market' => $lineTotal,
+                'total_buyback' => $lineTotal,
+            ]]);
+        }
+
+        return $appraisal->fresh();
+    }
+
+    /** @param list<array{0: int, 1: int, 2?: bool}> $lines  type, quantity, included */
+    private function holding(int $contractId, array $lines): void
+    {
+        DB::table('contract_items')->where('contract_id', $contractId)->delete();
+        foreach ($lines as $i => $line) {
+            DB::table('contract_items')->insert([
+                'contract_id' => $contractId, 'record_id' => $i + 1, 'type_id' => $line[0], 'quantity' => $line[1],
+                'is_singleton' => false, 'is_included' => $line[2] ?? true,
+            ]);
+        }
+    }
+
+    public function test_the_contract_page_shows_which_quoted_items_a_contract_holds_more_or_fewer_of(): void
+    {
+        // Production's contract 239236470: the price asked was the quote to
+        // the ISK, but the contract held 30 more Vanadinite and 80 fewer
+        // Monazite than were quoted.
+        self::namedTypes();
+        $setting = $this->setting();
+        $this->quoteOf('bb-z624gugx', [
+            [self::VANADINITE, 18744, 21449527.70],
+            [self::MONAZITE, 12484, 147867462.07],
+        ]);
+        $contractId = $this->contract(['title' => 'bb-z624gugx', 'price' => 169316989.0]);
+        $this->holding($contractId, [[self::MONAZITE, 12404], [self::VANADINITE, 18774]]);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        $row = BuybackContract::where('contract_id', $contractId)->first();
+        $this->assertSame([BuybackContract::FLAG_ITEM_MISMATCH], $row->flags());
+
+        $check = ContractItemCheck::forContract($row);
+        $this->assertTrue($check['read']);
+        $this->assertTrue($check['differs']);
+        $this->assertSame(0, $check['not_quoted']);
+
+        [$monazite, $vanadinite] = $check['rows'];
+        $this->assertSame(
+            ['type_id' => self::MONAZITE, 'name' => 'Compressed Monazite', 'quoted' => 12484, 'held' => 12404, 'difference' => -80, 'state' => ContractItemCheck::FEWER],
+            array_diff_key($monazite, ['value_difference' => true])
+        );
+        $this->assertSame(
+            ['type_id' => self::VANADINITE, 'name' => 'Compressed Vanadinite', 'quoted' => 18744, 'held' => 18774, 'difference' => 30, 'state' => ContractItemCheck::MORE],
+            array_diff_key($vanadinite, ['value_difference' => true])
+        );
+        $this->assertEqualsWithDelta(-947564.64, $monazite['value_difference'], 0.01);
+        $this->assertEqualsWithDelta(34330.23, $vanadinite['value_difference'], 0.01);
+        $this->assertEqualsWithDelta(169316989.77, $check['quoted_value'], 0.01);
+        $this->assertEqualsWithDelta(-913234.41, $check['value_difference'], 0.01);
+    }
+
+    public function test_a_contract_holding_its_quote_shows_no_difference(): void
+    {
+        self::namedTypes();
+        $setting = $this->setting();
+        $this->quoteOf('bb-abcd2345', [[self::TRITANIUM, 100, 600.0], [self::NOCXIUM, 10, 400.0]]);
+        $contractId = $this->contract();
+        // EVE splits a stack across lines, and a line asked for in return is not handed over.
+        $this->holding($contractId, [[self::TRITANIUM, 60], [self::NOCXIUM, 10], [self::TRITANIUM, 40], [self::NOCXIUM, 999, false]]);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        $row = BuybackContract::where('contract_id', $contractId)->first();
+        $this->assertSame([], $row->flags());
+        $check = ContractItemCheck::forContract($row);
+        $this->assertTrue($check['read']);
+        $this->assertFalse($check['differs']);
+        $this->assertSame([ContractItemCheck::AS_QUOTED, ContractItemCheck::AS_QUOTED], array_column($check['rows'], 'state'));
+        $this->assertSame(0.0, round($check['value_difference'], 2));
+    }
+
+    public function test_an_item_the_quote_never_priced_differs_and_one_it_turned_away_does_not(): void
+    {
+        self::namedTypes();
+        $setting = $this->setting();
+        $this->quoteOf('bb-abcd2345', [[self::TRITANIUM, 100, 1000.0]], [['type_id' => self::VANADINITE, 'name' => 'Compressed Vanadinite']]);
+        $contractId = $this->contract();
+        $this->holding($contractId, [[self::TRITANIUM, 100], [self::VANADINITE, 5]]);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        // Turned away by the quote: listed, but the flag and the page agree it is no difference.
+        $row = BuybackContract::where('contract_id', $contractId)->first();
+        $this->assertNotContains(BuybackContract::FLAG_ITEM_MISMATCH, $row->flags());
+        $check = ContractItemCheck::forContract($row);
+        $this->assertFalse($check['differs']);
+        $this->assertSame(ContractItemCheck::NOT_BOUGHT, $check['rows'][1]['state']);
+        $this->assertNull($check['rows'][1]['value_difference']);
+
+        $other = $this->contract(['title' => 'bb-efgh2345']);
+        $this->quoteOf('bb-efgh2345', [[self::TRITANIUM, 100, 1000.0]]);
+        $this->holding($other, [[self::TRITANIUM, 100], [self::MONAZITE, 5]]);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        $row = BuybackContract::where('contract_id', $other)->first();
+        $this->assertContains(BuybackContract::FLAG_ITEM_MISMATCH, $row->flags());
+        $check = ContractItemCheck::forContract($row);
+        $this->assertTrue($check['differs']);
+        $this->assertSame(1, $check['not_quoted']);
+        $this->assertSame(['type_id' => self::MONAZITE, 'name' => 'Compressed Monazite', 'quoted' => 0, 'held' => 5, 'difference' => 5, 'value_difference' => null, 'state' => ContractItemCheck::NOT_QUOTED], $check['rows'][0]);
+        $this->assertSame(0.0, round($check['value_difference'], 2));
+    }
+
+    public function test_items_seat_reads_after_the_first_sighting_still_show_on_the_page(): void
+    {
+        self::namedTypes();
+        $setting = $this->setting();
+        $this->quoteOf('bb-abcd2345', [[self::TRITANIUM, 100, 1000.0]]);
+        $contractId = $this->contract();
+        $this->holding($contractId, []);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        $row = BuybackContract::where('contract_id', $contractId)->first();
+        $this->assertSame([], $row->flags());
+        $check = ContractItemCheck::forContract($row);
+        $this->assertFalse($check['read']);
+        $this->assertFalse($check['differs']);
+
+        // SeAT reads the items later. The flag was settled at the first
+        // sighting, so only the page can show the difference.
+        $this->holding($contractId, [[self::TRITANIUM, 90]]);
+        $this->service()->syncContractsForSetting($setting);
+
+        $row = $row->fresh();
+        $this->assertSame([], $row->flags());
+        $check = ContractItemCheck::forContract($row);
+        $this->assertTrue($check['read']);
+        $this->assertTrue($check['differs']);
+        $this->assertSame(ContractItemCheck::FEWER, $check['rows'][0]['state']);
+        $this->assertEqualsWithDelta(-100.0, $check['value_difference'], 0.001);
+    }
+
+    public function test_a_contract_whose_key_matched_no_quote_has_nothing_to_compare(): void
+    {
+        $setting = $this->setting();
+        $contractId = $this->contract(['title' => 'bb-zzzz2345']);
+
+        $this->service()->syncContractsForSetting($setting);
+
+        $this->assertNull(ContractItemCheck::forContract(BuybackContract::where('contract_id', $contractId)->first()));
     }
 }

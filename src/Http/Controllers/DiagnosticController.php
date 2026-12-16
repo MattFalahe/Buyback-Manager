@@ -18,6 +18,7 @@ use BuybackManager\Models\BuybackSubscribedType;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Models\BuybackWebhook;
 use BuybackManager\Services\ContractFeedHealth;
+use BuybackManager\Services\ContractItemCheck;
 use BuybackManager\Services\ContractService;
 use BuybackManager\Services\DevBuildUpgrade;
 use BuybackManager\Services\DiscordMemberResolver;
@@ -1606,6 +1607,7 @@ class DiagnosticController extends Controller
             'contract' => $contract,
             'esi_detail' => $esiDetail,
             'items' => $itemTrace,
+            'item_check' => $esiDetail ? ContractItemCheck::forContract($contract, $esiDetail) : null,
             'price_check' => $this->priceCheckTrace($contract),
         ];
     }

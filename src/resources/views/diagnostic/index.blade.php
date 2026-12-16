@@ -532,9 +532,10 @@
                         through what BB knows about it: the source <code>ContractDetail</code> from SeAT, every line
                         item with type/group/category resolution, the buyback price computed per item, and the persisted
                         <code>BuybackContract</code> row with its asked price, whether the price check applies to it, and its review flags.
+                        When SeAT has read the contract's items, they are held against the quote item by item.
                     </p>
                     <p>
-                        <strong>When to use:</strong> When a specific contract was valued unexpectedly. Most powerful
+                        <strong>When to use:</strong> When a specific contract was valued or flagged unexpectedly. Most powerful
                         debugging surface in the plugin: answers "why did THIS contract show THIS value?".
                     </p>
                 </div>
@@ -657,6 +658,44 @@
                                     </table>
                                 </div>
                             </div>
+
+                            @php $itemCheck = $contractTrace['item_check'] ?? null; @endphp
+                            @if($itemCheck && $itemCheck['read'])
+                                <div class="diag-section">
+                                    <div class="diag-section-header">
+                                        <h3 class="diag-section-title">Quote against the contract</h3>
+                                        <span class="diag-badge {{ $itemCheck['differs'] ? 'warn' : 'ok' }}">{{ $itemCheck['differs'] ? 'DIFFERS' : 'AS QUOTED' }}</span>
+                                    </div>
+                                    <div class="diag-section-body">
+                                        <p class="diag-msg">
+                                            What SeAT read from EVE against the quote, item by item, the same comparison as the item review flag.
+                                            @if($itemCheck['differs'])
+                                                At the quote's prices the difference is {{ ($itemCheck['value_difference'] > 0 ? '+' : '') . number_format((float) $itemCheck['value_difference'], 2) }} ISK.
+                                            @endif
+                                        </p>
+                                        <table class="diag-detail-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Type</th><th>Quoted</th><th>In the contract</th>
+                                                    <th>Difference</th><th>At the quote's prices</th><th>State</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach($itemCheck['rows'] as $row)
+                                                    <tr>
+                                                        <td>{{ $row['name'] }} <small style="color:#8b95a5;">({{ $row['type_id'] }})</small></td>
+                                                        <td>{{ number_format($row['quoted']) }}</td>
+                                                        <td>{{ number_format($row['held']) }}</td>
+                                                        <td>{{ $row['difference'] === 0 ? '-' : ($row['difference'] > 0 ? '+' : '') . number_format($row['difference']) }}</td>
+                                                        <td>{{ $row['value_difference'] === null ? 'no price' : ($row['difference'] === 0 ? '-' : ($row['value_difference'] > 0 ? '+' : '') . number_format($row['value_difference'], 2) . ' ISK') }}</td>
+                                                        <td>{{ str_replace('_', ' ', $row['state']) }}</td>
+                                                    </tr>
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            @endif
 
                             <p class="diag-msg" style="color:#8b95a5;">
                                 What Buyback published to Manager Core is counted per event under Health Checks.

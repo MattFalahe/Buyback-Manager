@@ -663,24 +663,14 @@ class ContractService
     }
 
     /**
-     * What the issuer hands over, summed per type because EVE splits stacks
-     * across contract lines. Lines with is_included false are items asked
-     * for in return, not offered.
+     * What the issuer hands over, per type. The contract page reads it the
+     * same way, so the two can never disagree on what a contract holds.
      *
      * @return array<int, int>  type_id => quantity
      */
     protected function includedItems(ContractDetail $contract): array
     {
-        $items = [];
-        foreach ($contract->lines as $line) {
-            if (! (bool) ($line->is_included ?? true)) {
-                continue;
-            }
-            $typeId = (int) $line->type_id;
-            $items[$typeId] = ($items[$typeId] ?? 0) + (int) $line->quantity;
-        }
-
-        return $items;
+        return ContractItemCheck::includedItems($contract->lines);
     }
 
     /**

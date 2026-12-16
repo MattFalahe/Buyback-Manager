@@ -9,6 +9,7 @@ use BuybackManager\Models\BuybackContract;
 use BuybackManager\Models\BuybackSetting;
 use BuybackManager\Models\BuybackSyncStatus;
 use BuybackManager\Services\AppraisalRecordService;
+use BuybackManager\Services\ContractItemCheck;
 use BuybackManager\Services\Features;
 use BuybackManager\Services\OpenInGame;
 use BuybackManager\Services\Pricing\PriceProviderService;
@@ -117,8 +118,9 @@ class BuybackController extends Controller
 
         $oig = $this->openInGameState($request, [(int) $contract->corporation_id], $openInGame);
         $quote = $this->quoteDetails($contract, $prices, $records);
+        $itemCheck = ContractItemCheck::forContract($contract);
 
-        return view('buyback-manager::buyback.view', compact('contract', 'oig', 'quote'));
+        return view('buyback-manager::buyback.view', compact('contract', 'oig', 'quote', 'itemCheck'));
     }
 
     /**
