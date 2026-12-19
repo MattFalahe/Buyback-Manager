@@ -100,6 +100,7 @@ Manager Core needs nothing. Its pricing preference and item subscriptions for Bu
 - A contract's page holds the contract against its quote, item by item, when the contract in game does not hold what was quoted: how many of each item were quoted, how many the contract holds, the difference, and what that is worth at the quote's own prices. The page listed only the quote before, so a contract flagged because its items do not match the appraisal never said which items, or by how much. An item the quote never priced shows with no price. One the quote turned away is listed and counts as no difference, as it already did for the flag. A difference SeAT read after the contract was first seen shows too, without a flag, and the page says why.
 - Diagnostic's Contract Trace holds the contract against its quote the same way.
 - A Details button beside each contract's ID on Contracts. Clicking anywhere else on the row still opens the contract.
+- **Help says how to support my work.** I'm an EVE Online Partner, and the Overview has my creator code for the EVE Online store.
 
 ### Changed
 - On a contract's page the item list is called Items as quoted, since it is the quote's lines, kept as the payout record, not what the contract holds.

@@ -170,6 +170,8 @@
                     </div>
                 </div>
 
+                @include('buyback-manager::help.partials.partner-card')
+
                 {{-- Version Status: delegates to Manager Core's EcosystemVersionChecker
                      when MC is installed; same field shape rendered either way. --}}
                 @php
