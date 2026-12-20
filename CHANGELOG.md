@@ -105,6 +105,9 @@ Manager Core needs nothing. Its pricing preference and item subscriptions for Bu
 ### Changed
 - On a contract's page the item list is called Items as quoted, since it is the quote's lines, kept as the payout record, not what the contract holds.
 
+### Fixed
+- The coloured notes in Help put every bold word, link and command on a line of its own. They read as normal text beside their icon now.
+
 ## [1.0.1] - 2026-12-05 - Seller Pings and Permissions
 
 **Compatibility: backwards compatible, with one thing to do.** Two migrations add columns to the webhooks and settings tables and two new tables, and change nothing already stored. Every webhook keeps working as it did: none pings the seller or leaves anything out until you tick it. No seller is sent a direct message until an admin switches Seller DMs on and a programme ticks its events. Seller pings and Open in game stay on, as in 1.0.0. Appraisal, My Appraisals and Help now need one of Buyback Manager's permissions, so **give your members a SeAT role with `buyback-manager.view` when you update**, or they lose Appraisal in SeAT. The public page is unaffected and still needs no account.

@@ -389,12 +389,12 @@
 
                     <div class="purple-box">
                         <i class="fas fa-quote-left"></i>
-                        <strong>Mental model:</strong> an appraisal is a price quote with a receipt number. The receipt number (the key) is how a contract is matched back to the quote it came from, so we can tell whether the seller asked for what we actually offered.
+                        <div><strong>Mental model:</strong> an appraisal is a price quote with a receipt number. The receipt number (the key) is how a contract is matched back to the quote it came from, so we can tell whether the seller asked for what we actually offered.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-cube"></i>
-                        <strong>Works standalone:</strong> it runs on its own using free Fuzzwork pricing or your Janice API key. Manager Core is optional: once version 1.2.0 or later is installed you can pick it as the price provider, for its markets and citadels, and other plugins can follow buyback events through it. Nothing here requires it.
+                        <div><strong>Works standalone:</strong> it runs on its own using free Fuzzwork pricing or your Janice API key. Manager Core is optional: once version 1.2.0 or later is installed you can pick it as the price provider, for its markets and citadels, and other plugins can follow buyback events through it. Nothing here requires it.</div>
                     </div>
                 </div>
 
@@ -510,7 +510,7 @@
 
                     <div class="success-box">
                         <i class="fas fa-check-circle"></i>
-                        <strong>That is the whole setup.</strong> Once a corporation setting is enabled, anyone can appraise against it and get a key on the public page, and anyone holding <code>view</code> from the plugin. Contract detection runs automatically on a schedule.
+                        <div><strong>That is the whole setup.</strong> Once a corporation setting is enabled, anyone can appraise against it and get a key on the public page, and anyone holding <code>view</code> from the plugin. Contract detection runs automatically on a schedule.</div>
                     </div>
                 </div>
             </div>
@@ -559,17 +559,17 @@
 
                     <div class="info-box">
                         <i class="fas fa-receipt"></i>
-                        <strong>The quote says so.</strong> When prices did not all come from the provider, the appraisal carries a short note saying how many came from the fallback, the cache or Jita. The public page shows that note only when its pricing detail is switched on.
+                        <div><strong>The quote says so.</strong> When prices did not all come from the provider, the appraisal carries a short note saying how many came from the fallback, the cache or Jita. The public page shows that note only when its pricing detail is switched on.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-hourglass-half"></i>
-                        <strong>Hamsters at work.</strong> While a quote is priced, on the appraisal page and the public page, one of four hamster scenes plays, picked at random each time: the server room, the call centre, the Jita run or the trading floor. They stay up for at least three seconds, so a quote that needs no fresh prices still gets them, and the line under them changes every few seconds. Beside the paste box on both pages, another hamster (also one of four, picked at random) waits for loot, and counts the lines as soon as anything is pasted. When nothing could be priced because no provider answered at all (the provider, its fallback and the cache all came up empty), they are out of coffee, and the seller is asked to try again in a few minutes. A list of items nobody trades is not that: those are listed as <em>no market price</em>.
+                        <div><strong>Hamsters at work.</strong> While a quote is priced, on the appraisal page and the public page, one of four hamster scenes plays, picked at random each time: the server room, the call centre, the Jita run or the trading floor. They stay up for at least three seconds, so a quote that needs no fresh prices still gets them, and the line under them changes every few seconds. Beside the paste box on both pages, another hamster (also one of four, picked at random) waits for loot, and counts the lines as soon as anything is pasted. When nothing could be priced because no provider answered at all (the provider, its fallback and the cache all came up empty), they are out of coffee, and the seller is asked to try again in a few minutes. A list of items nobody trades is not that: those are listed as <em>no market price</em>.</div>
                     </div>
 
                     <div class="warning-box">
                         <i class="fas fa-ban"></i>
-                        <strong>No price means not accepted.</strong> An item nothing could price, on the side its rule pays on, is listed as not accepted with <em>no market price</em>. It is never valued at zero or at a guess, so the seller knows to leave it out of the contract.
+                        <div><strong>No price means not accepted.</strong> An item nothing could price, on the side its rule pays on, is listed as not accepted with <em>no market price</em>. It is never valued at zero or at a guess, so the seller knows to leave it out of the contract.</div>
                     </div>
 
                     <h4>When the provider stops answering</h4>
@@ -577,7 +577,7 @@
 
                     <div class="success-box">
                         <i class="fas fa-flask"></i>
-                        <strong>Test before you save.</strong> <em>Test Connection</em> on the Settings form prices Tritanium at the market you picked, with the key you typed or the one already saved, and changes nothing. Manager Core holds prices only for the items plugins ask it to keep, so with Manager Core the test also reads the items Buyback has it keep at that market, and shows the first it holds. A provider that answers without a price is reachable, so the test shows a note rather than a failure. The Diagnostic page's Health Checks tab shows how each corporation's provider last answered.
+                        <div><strong>Test before you save.</strong> <em>Test Connection</em> on the Settings form prices Tritanium at the market you picked, with the key you typed or the one already saved, and changes nothing. Manager Core holds prices only for the items plugins ask it to keep, so with Manager Core the test also reads the items Buyback has it keep at that market, and shows the first it holds. A provider that answers without a price is reachable, so the test shows a note rather than a failure. The Diagnostic page's Health Checks tab shows how each corporation's provider last answered.</div>
                     </div>
                 </div>
             </div>
@@ -624,7 +624,7 @@
                     </table>
                     <div class="info-box">
                         <i class="fas fa-gem"></i>
-                        <strong>Set the yield you actually refine at.</strong> It depends on your structure, rigs, skills and implants. Set it too high and you pay for minerals you never get. The quote marks each refined line with its yield.
+                        <div><strong>Set the yield you actually refine at.</strong> It depends on your structure, rigs, skills and implants. Set it too high and you pay for minerals you never get. The quote marks each refined line with its yield.</div>
                     </div>
 
                     <h4>Names sellers see</h4>
@@ -632,7 +632,7 @@
 
                     <div class="purple-box">
                         <i class="fas fa-sort-amount-down"></i>
-                        <strong>Precedence: item, then exclusions, then group &gt; category &gt; base.</strong> A rule for that exact item always decides. Otherwise an exclusion on the item's group or category wins over any rate, and then the most specific rate applies.
+                        <div><strong>Precedence: item, then exclusions, then group &gt; category &gt; base.</strong> A rule for that exact item always decides. Otherwise an exclusion on the item's group or category wins over any rate, and then the most specific rate applies.</div>
                     </div>
 
                     <h4>How the page is laid out</h4>
@@ -651,7 +651,7 @@
                     </table>
                     <div class="info-box">
                         <i class="fas fa-list-check"></i>
-                        Allow-list mode is the clean way to run a narrow programme (for example "we only buy ore and minerals"). Setting the default rate to 0% instead would still quote every unlisted item, at zero, which reads as though you are buying it for nothing.
+                        <div>Allow-list mode is the clean way to run a narrow programme (for example "we only buy ore and minerals"). Setting the default rate to 0% instead would still quote every unlisted item, at zero, which reads as though you are buying it for nothing.</div>
                     </div>
 
                     <h4>Choosing between a group and a category</h4>
@@ -664,17 +664,17 @@
 
                     <div class="warning-box">
                         <i class="fas fa-exclamation-triangle"></i>
-                        <strong>Faction and Tech II variants often sit in their own group.</strong> EVE frequently splits advanced ammunition into a separate group from the Tech I version, so a rule on the basic group will not catch the faction or Tech II equivalents. Always confirm the group an item actually belongs to before relying on a group rule: a plausible-sounding group name is not proof it contains the items you mean. <strong>Find an item, group or category</strong>, at the top of the Add a rule form, shows it: type a name or an ID and every match comes with its group and category, ready to fill in the rule.
+                        <div><strong>Faction and Tech II variants often sit in their own group.</strong> EVE frequently splits advanced ammunition into a separate group from the Tech I version, so a rule on the basic group will not catch the faction or Tech II equivalents. Always confirm the group an item actually belongs to before relying on a group rule: a plausible-sounding group name is not proof it contains the items you mean. <strong>Find an item, group or category</strong>, at the top of the Add a rule form, shows it: type a name or an ID and every match comes with its group and category, ready to fill in the rule.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-search"></i>
-                        <strong>How to tell a rule did not match:</strong> run an appraisal and look at the percentage on the line. If an item comes back at your <em>base</em> percentage, no rule matched it. If you expected it to be excluded and it is priced instead, your rule is pointing at the wrong group or category.
+                        <div><strong>How to tell a rule did not match:</strong> run an appraisal and look at the percentage on the line. If an item comes back at your <em>base</em> percentage, no rule matched it. If you expected it to be excluded and it is priced instead, your rule is pointing at the wrong group or category.</div>
                     </div>
 
                     <div class="success-box">
                         <i class="fas fa-lightbulb"></i>
-                        <strong>Practical approach:</strong> use <strong>category</strong> rules for broad strokes (ore at 90%, all ships excluded), <strong>group</strong> rules to pay a different rate or leave out part of a category, and <strong>item</strong> rules for the exceptions to all of that. Only an item rule brings something back out of an exclusion, so exclude broadly and name the few items you still want.
+                        <div><strong>Practical approach:</strong> use <strong>category</strong> rules for broad strokes (ore at 90%, all ships excluded), <strong>group</strong> rules to pay a different rate or leave out part of a category, and <strong>item</strong> rules for the exceptions to all of that. Only an item rule brings something back out of an exclusion, so exclude broadly and name the few items you still want.</div>
                     </div>
                 </div>
             </div>
@@ -716,12 +716,12 @@
 
                     <div class="warning-box">
                         <i class="fas fa-exclamation-triangle"></i>
-                        <strong>The key must be in the Description.</strong> A contract with no valid key is not treated as a buyback and is ignored. This keeps unrelated and deleted contracts out of the Contracts list.
+                        <div><strong>The key must be in the Description.</strong> A contract with no valid key is not treated as a buyback and is ignored. This keeps unrelated and deleted contracts out of the Contracts list.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-key"></i>
-                        <strong>Keys are single use.</strong> Each appraisal mints a new one, and once a contract claims it the key cannot be claimed again. Signing in is never required: if the person who contracts is a known SeAT user, the appraisal is filed under their My Appraisals automatically once the contract is detected.
+                        <div><strong>Keys are single use.</strong> Each appraisal mints a new one, and once a contract claims it the key cannot be claimed again. Signing in is never required: if the person who contracts is a known SeAT user, the appraisal is filed under their My Appraisals automatically once the contract is detected.</div>
                     </div>
                 </div>
             </div>
@@ -752,12 +752,12 @@
 
                     <div class="warning-box">
                         <i class="fas fa-key"></i>
-                        <strong>Player mode needs the operator's token:</strong> the designated character must be registered in SeAT with a token carrying the <code>read_character_contracts</code> scope, or contracts to that character cannot be seen.
+                        <div><strong>Player mode needs the operator's token:</strong> the designated character must be registered in SeAT with a token carrying the <code>read_character_contracts</code> scope, or contracts to that character cannot be seen.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-filter"></i>
-                        <strong>What gets recorded:</strong> every contract to your buyback target that quotes an appraisal key appears in the <a href="{{ route('buyback-manager.contracts.index') }}">Contracts</a> list. One whose key matches no appraisal of your corporation is listed too, with no quote, under "Key matched nothing", so it can be reviewed. It never counts toward the statistics.
+                        <div><strong>What gets recorded:</strong> every contract to your buyback target that quotes an appraisal key appears in the <a href="{{ route('buyback-manager.contracts.index') }}">Contracts</a> list. One whose key matches no appraisal of your corporation is listed too, with no quote, under "Key matched nothing", so it can be reviewed. It never counts toward the statistics.</div>
                     </div>
 
                     <div class="info-box">
@@ -771,7 +771,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-exchange-alt"></i>
-                        <strong>Changing the target:</strong> only new contracts follow it. A contract already open keeps the target it was sent to, in its Discord posts and in what HR Manager credits, and Buyback Manager keeps following it until it ends.
+                        <div><strong>Changing the target:</strong> only new contracts follow it. A contract already open keeps the target it was sent to, in its Discord posts and in what HR Manager credits, and Buyback Manager keeps following it until it ends.</div>
                     </div>
                 </div>
 
@@ -791,7 +791,7 @@
                     </table>
                     <div class="info-box">
                         <i class="fas fa-info-circle"></i>
-                        <strong>Sent is all it can say.</strong> EVE answers the same whether or not your client is running, so "Sent to" means the request went out. If nothing opens, check the character is logged in to the game.
+                        <div><strong>Sent is all it can say.</strong> EVE answers the same whether or not your client is running, so "Sent to" means the request went out. If nothing opens, check the character is logged in to the game.</div>
                     </div>
                 </div>
             </div>
@@ -819,7 +819,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-shield-alt"></i>
-                        <strong>Nothing is refused.</strong> Every quote remembers whether it used member rates. A member-rate quote contracted by someone who is not a member, and not a member's alt, is flagged, so a key passed on to an outsider is caught before anyone pays it.
+                        <div><strong>Nothing is refused.</strong> Every quote remembers whether it used member rates. A member-rate quote contracted by someone who is not a member, and not a member's alt, is flagged, so a key passed on to an outsider is caught before anyone pays it.</div>
                     </div>
                 </div>
             </div>
@@ -869,12 +869,12 @@
 
                     <div class="info-box">
                         <i class="fas fa-at"></i>
-                        <strong>The Routing Map:</strong> the Routing Map tab on the Settings page shows which webhook announces which category, who it mentions, whether it pings the seller and what it leaves out, so you can confirm coverage and spot gaps. Recent Dispatches, below it, lists the last 50 posts with the webhook and scope each came from and what Discord answered, and once Seller DMs are on, the last 50 direct messages to sellers.
+                        <div><strong>The Routing Map:</strong> the Routing Map tab on the Settings page shows which webhook announces which category, who it mentions, whether it pings the seller and what it leaves out, so you can confirm coverage and spot gaps. Recent Dispatches, below it, lists the last 50 posts with the webhook and scope each came from and what Discord answered, and once Seller DMs are on, the last 50 direct messages to sellers.</div>
                     </div>
 
                     <div class="success-box">
                         <i class="fas fa-shield-alt"></i>
-                        <strong>No double pings, no spam:</strong> each event goes to a webhook at most once, and each webhook is rate limited. A contract's first sighting fires exactly one of matched, needs review or key did not resolve, never two. A post Discord refuses, or one held back by the rate limit, is sent again on the next contract sync, for up to a day and three tries.
+                        <div><strong>No double pings, no spam:</strong> each event goes to a webhook at most once, and each webhook is rate limited. A contract's first sighting fires exactly one of matched, needs review or key did not resolve, never two. A post Discord refuses, or one held back by the rate limit, is sent again on the next contract sync, for up to a day and three tries.</div>
                     </div>
                 </div>
             </div>
@@ -888,17 +888,17 @@
                     @if($mcAvailable)
                         <div class="success-box">
                             <i class="fas fa-check-circle"></i>
-                            <strong>Manager Core is installed.</strong> It can be picked as the price provider or as the fallback provider, and buyback events are published to its event feed.
+                            <div><strong>Manager Core is installed.</strong> It can be picked as the price provider or as the fallback provider, and buyback events are published to its event feed.</div>
                         </div>
                     @elseif($mcNote)
                         <div class="warning-box">
                             <i class="fas fa-exclamation-triangle"></i>
-                            <strong>Manager Core needs updating.</strong> {{ $mcNote }} Update it and it shows up as a price provider, with nothing else to change.
+                            <div><strong>Manager Core needs updating.</strong> {{ $mcNote }} Update it and it shows up as a price provider, with nothing else to change.</div>
                         </div>
                     @else
                         <div class="info-box">
                             <i class="fas fa-cube"></i>
-                            <strong>Manager Core is not installed.</strong> You are running in standalone mode. Install it later and it shows up as a price provider, with nothing else to change.
+                            <div><strong>Manager Core is not installed.</strong> You are running in standalone mode. Install it later and it shows up as a price provider, with nothing else to change.</div>
                         </div>
                     @endif
 
@@ -945,7 +945,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-unlock"></i>
-                        <strong>Selling needs no account:</strong> anyone can appraise and get a key from the public page without logging in, and a contract is matched whoever made it. Inside SeAT, Appraisal, My Appraisals, My Buybacks and this Help need one of the three permissions, so give your members a role with <code>view</code>. An account with none of them does not see Buyback Manager in the sidebar. The Appraise buttons in HR Manager and Structure Manager open the same Appraisal page, so they need it too.
+                        <div><strong>Selling needs no account:</strong> anyone can appraise and get a key from the public page without logging in, and a contract is matched whoever made it. Inside SeAT, Appraisal, My Appraisals, My Buybacks and this Help need one of the three permissions, so give your members a role with <code>view</code>. An account with none of them does not see Buyback Manager in the sidebar. The Appraise buttons in HR Manager and Structure Manager open the same Appraisal page, so they need it too.</div>
                     </div>
                 </div>
             </div>
@@ -961,7 +961,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-ban"></i>
-                        With one or more locations set, a contract created anywhere else is still tracked but <strong>flagged</strong> with "Created outside the accepted buyback locations", announced through the Needs review category so a director can review and decline it in game. An empty list means no restriction.
+                        <div>With one or more locations set, a contract created anywhere else is still tracked but <strong>flagged</strong> with "Created outside the accepted buyback locations", announced through the Needs review category so a director can review and decline it in game. An empty list means no restriction.</div>
                     </div>
 
                     <p>The accepted locations are listed on the public page and on every appraisal page, so a seller knows where to contract before hauling anywhere.</p>
@@ -971,14 +971,14 @@
                     <p>To take one structure and nothing else, add the structure itself. <strong>Add Structures from a System</strong> lists every structure SeAT knows in a system with its owner, so you can tick several at once, and each becomes an entry of its own.</p>
                     <div class="info-box">
                         <i class="fas fa-building"></i>
-                        SeAT knows who owns a structure from the owner's own structure list, which it keeps current while one of that corporation's directors has a token in SeAT. For any other corporation it has only the owner recorded the first time a character looked the structure up, and it never checks that again, so a structure since sold or lost can still count as theirs. A structure whose owner SeAT cannot tell is treated as outside the entry, and its contract is flagged. The Structure Owners check on the Diagnostics page shows which of the two SeAT has for each owner.
+                        <div>SeAT knows who owns a structure from the owner's own structure list, which it keeps current while one of that corporation's directors has a token in SeAT. For any other corporation it has only the owner recorded the first time a character looked the structure up, and it never checks that again, so a structure since sold or lost can still count as theirs. A structure whose owner SeAT cannot tell is treated as outside the entry, and its contract is flagged. The Structure Owners check on the Diagnostics page shows which of the two SeAT has for each owner.</div>
                     </div>
 
                     <h4>Haul fees</h4>
                     <p>A location can take a <strong>haul fee</strong> off the quote, in ISK per m3 of what is sold, for the cost of moving it to market. Set it when you add the location, or change it on its row. Every quote shows how many m3 it takes up and, under it, the contract price at each location with a fee. The seller contracts for the price where they are, and the contract is checked against that price. A location inside several entries pays the fee of the narrowest one, so a station's own fee beats its system's and its region's, and a station with no fee of its own inside a region with one pays nothing. An owner's entry beats the plain entry for the same place, and Anywhere comes last. The fee never comes to more than the quote.</p>
                     <div class="info-box">
                         <i class="fas fa-box"></i>
-                        <strong>Ships, capital modules and containers count packaged.</strong> SeAT's SDE tables have only the assembled volume, and a ship is ten or more times its packaged size, a capital module four times and a cargo container about ten. When SeAT updates its SDE it keeps CCP's full static data on disk, packaged volumes included, and Buyback Manager reads them from there, once for each build SeAT downloads. Everything else hauls at the volume SeAT already has. ESI is asked only for an item newer than SeAT's copy, once per item type in the background and never while a quote waits. Until then that item's quote counts it assembled, says the fees are too high for it, and asks the seller to appraise again in a few minutes. Without SeAT's copy, only ships are looked up this way, through what Janice sends with its prices or ESI.
+                        <div><strong>Ships, capital modules and containers count packaged.</strong> SeAT's SDE tables have only the assembled volume, and a ship is ten or more times its packaged size, a capital module four times and a cargo container about ten. When SeAT updates its SDE it keeps CCP's full static data on disk, packaged volumes included, and Buyback Manager reads them from there, once for each build SeAT downloads. Everything else hauls at the volume SeAT already has. ESI is asked only for an item newer than SeAT's copy, once per item type in the background and never while a quote waits. Until then that item's quote counts it assembled, says the fees are too high for it, and asks the seller to appraise again in a few minutes. Without SeAT's copy, only ships are looked up this way, through what Janice sends with its prices or ESI.</div>
                     </div>
                     <p>With a haul fee set, Discord's posts for a contract show the fee taken off, and so does the contract's own page.</p>
 
@@ -1005,12 +1005,12 @@
 
                     <div class="info-box">
                         <i class="fas fa-lightbulb"></i>
-                        <strong>Reading the conversion rate.</strong> A falling rate usually means your rates have drifted behind the market: people still ask for a price, but fewer of them accept it. Cross-check the items at the top of <em>Quoted but never sold</em>: those are where you are losing the sale.
+                        <div><strong>Reading the conversion rate.</strong> A falling rate usually means your rates have drifted behind the market: people still ask for a price, but fewer of them accept it. Cross-check the items at the top of <em>Quoted but never sold</em>: those are where you are losing the sale.</div>
                     </div>
 
                     <div class="warning-box">
                         <i class="fas fa-hourglass-half"></i>
-                        <strong>One panel has a shorter memory.</strong> Everything about what was <em>bought</em> covers full history, because contract line items are kept for as long as the contract is. <em>Quoted but never sold</em> reads appraisal line items instead, and those are pruned early by design, so it only covers the item-retention window.
+                        <div><strong>One panel has a shorter memory.</strong> Everything about what was <em>bought</em> covers full history, because contract line items are kept for as long as the contract is. <em>Quoted but never sold</em> reads appraisal line items instead, and those are pruned early by design, so it only covers the item-retention window.</div>
                     </div>
                 </div>
             </div>
@@ -1040,12 +1040,12 @@
                     <p>Each closed notice carries your logo, headline and footer, and a message under the hamsters. Leave the message blank for the default ("We aren't buying right now. Check back soon." or a thank-you to everyone who sold to you), or write your own, up to 1,000 characters with line breaks kept. You can set it up while the page is still on.</p>
                     <div class="info-box">
                         <i class="fas fa-sign-in-alt"></i>
-                        The whole selling flow works with no login, and the page never asks for one: a visitor appraises on the public page, gets a key and a shareable appraisal URL, and contracts in game. Membership is <strong>detected, not declared</strong>: when the contract is picked up, its issuing character is resolved back to a SeAT account, so a member who appraised without signing in still gets the appraisal filed under My Appraisals. Someone with no SeAT account simply shows as a guest.
+                        <div>The whole selling flow works with no login, and the page never asks for one: a visitor appraises on the public page, gets a key and a shareable appraisal URL, and contracts in game. Membership is <strong>detected, not declared</strong>: when the contract is picked up, its issuing character is resolved back to a SeAT account, so a member who appraised without signing in still gets the appraisal filed under My Appraisals. Someone with no SeAT account simply shows as a guest.</div>
                     </div>
 
                     <div class="success-box">
                         <i class="fas fa-user-shield"></i>
-                        <strong>No account and no ESI scopes required to sell.</strong> Buyback Manager never starts its own EVE SSO request and never changes your scope profiles, so it cannot change or reduce what anyone has already granted SeAT. It adds one optional scope, <code>esi-ui.open_window.v1</code>, to the list SeAT offers, for <a href="#" class="js-goto" data-goto="detection">Open in game</a>, and only a SeAT admin can put it in a profile. Appraising touches no character data at all, and contract detection reads the corporation's (or the designated operator's) own contract feed, never the seller's. Signing in is optional; with the <code>view</code> permission it adds appraisal history, My Buybacks, and member rates for your members.
+                        <div><strong>No account and no ESI scopes required to sell.</strong> Buyback Manager never starts its own EVE SSO request and never changes your scope profiles, so it cannot change or reduce what anyone has already granted SeAT. It adds one optional scope, <code>esi-ui.open_window.v1</code>, to the list SeAT offers, for <a href="#" class="js-goto" data-goto="detection">Open in game</a>, and only a SeAT admin can put it in a profile. Appraising touches no character data at all, and contract detection reads the corporation's (or the designated operator's) own contract feed, never the seller's. Signing in is optional; with the <code>view</code> permission it adds appraisal history, My Buybacks, and member rates for your members.</div>
                     </div>
 
                     <h4>Branding &amp; layout</h4>
@@ -1080,11 +1080,11 @@
 
                     <div class="purple-box">
                         <i class="fas fa-shield-alt"></i>
-                        <strong>What is never shown.</strong> The landing page only displays your rates and the copy you write. An appraisal page shows its own quote and the state of the one contract made with its key, never who issued or accepted it. Member names, traded volumes, and contract history are never exposed.
+                        <div><strong>What is never shown.</strong> The landing page only displays your rates and the copy you write. An appraisal page shows its own quote and the state of the one contract made with its key, never who issued or accepted it. Member names, traded volumes, and contract history are never exposed.</div>
                     </div>
                     <div class="info-box">
                         <i class="fas fa-server"></i>
-                        Uploaded images are served from your own SeAT server, so the page works without <code>php artisan storage:link</code> and satisfies the content-security policy on Docker and bare-metal alike.
+                        <div>Uploaded images are served from your own SeAT server, so the page works without <code>php artisan storage:link</code> and satisfies the content-security policy on Docker and bare-metal alike.</div>
                     </div>
                 </div>
             </div>
@@ -1149,17 +1149,17 @@
 
                     <div class="info-box">
                         <i class="fas fa-folder-open"></i>
-                        <strong>Where to add your CSS:</strong> SeAT auto-loads a stylesheet named <code>custom-layout.css</code> when it exists. On a bare-metal install, drop it into SeAT's <code>public/</code> directory (for example <code>/var/www/seat/public/custom-layout.css</code>). On SeAT Docker, place it in your mounted custom directory and map it to <code>/var/www/seat/public/</code>, then bring the stack back up. It is detected automatically; there is no setting to toggle. See the <a href="https://eveseat.github.io/docs/styling/" target="_blank" rel="noopener">SeAT styling docs</a>.
+                        <div><strong>Where to add your CSS:</strong> SeAT auto-loads a stylesheet named <code>custom-layout.css</code> when it exists. On a bare-metal install, drop it into SeAT's <code>public/</code> directory (for example <code>/var/www/seat/public/custom-layout.css</code>). On SeAT Docker, place it in your mounted custom directory and map it to <code>/var/www/seat/public/</code>, then bring the stack back up. It is detected automatically; there is no setting to toggle. See the <a href="https://eveseat.github.io/docs/styling/" target="_blank" rel="noopener">SeAT styling docs</a>.</div>
                     </div>
 
                     <div class="purple-box">
                         <i class="fas fa-globe"></i>
-                        <strong>The public landing page is separate.</strong> It renders outside the SeAT layout, so it does not use these classes and SeAT's <code>custom-layout.css</code> does not reach it. Theme it instead from its own built-in controls (accent colour, background image, logo and dim overlay) under <strong>Settings &rarr; Public Page</strong>.
+                        <div><strong>The public landing page is separate.</strong> It renders outside the SeAT layout, so it does not use these classes and SeAT's <code>custom-layout.css</code> does not reach it. Theme it instead from its own built-in controls (accent colour, background image, logo and dim overlay) under <strong>Settings &rarr; Public Page</strong>.</div>
                     </div>
 
                     <div class="info-box">
                         <i class="fas fa-lightbulb"></i>
-                        Keep your tweaks in SeAT's custom stylesheet, never in the plugin's own files: the plugin's CSS is replaced on every update, but your <code>custom-layout.css</code> survives.
+                        <div>Keep your tweaks in SeAT's custom stylesheet, never in the plugin's own files: the plugin's CSS is replaced on every update, but your <code>custom-layout.css</code> survives.</div>
                     </div>
                 </div>
             </div>
@@ -1176,7 +1176,7 @@
                     </table>
                     <div class="info-box">
                         <i class="fas fa-play"></i>
-                        To force a detection pass on demand without waiting for the schedule, use the <strong>Sync Now</strong> button on the Diagnostic page. From the command line, <code>docker exec -it seat-docker-front-1 php artisan buyback-manager:sync-contracts --sync</code> runs the pass straight away instead of queueing it.
+                        <div>To force a detection pass on demand without waiting for the schedule, use the <strong>Sync Now</strong> button on the Diagnostic page. From the command line, <code>docker exec -it seat-docker-front-1 php artisan buyback-manager:sync-contracts --sync</code> runs the pass straight away instead of queueing it.</div>
                     </div>
 
                     <h4>Moving off a development build</h4>
@@ -1223,7 +1223,7 @@
 
                     <div class="info-box">
                         <i class="fas fa-clock"></i>
-                        <strong>Scheduled job:</strong> <code>buyback-manager:sync-contracts</code> detects and checks contracts every 15 minutes, and handles housekeeping. It registers automatically; the Health Checks tab confirms it is present.
+                        <div><strong>Scheduled job:</strong> <code>buyback-manager:sync-contracts</code> detects and checks contracts every 15 minutes, and handles housekeeping. It registers automatically; the Health Checks tab confirms it is present.</div>
                     </div>
                 </div>
             </div>
@@ -1298,7 +1298,7 @@
 
                     <div class="purple-box">
                         <i class="fas fa-puzzle-piece"></i>
-                        <strong>Part of a suite:</strong> Buyback Manager is one of a family of EVE Online corporation tools for SeAT. With Manager Core installed they share pricing and an event feed, but each works on its own.
+                        <div><strong>Part of a suite:</strong> Buyback Manager is one of a family of EVE Online corporation tools for SeAT. With Manager Core installed they share pricing and an event feed, but each works on its own.</div>
                     </div>
                 </div>
             </div>
