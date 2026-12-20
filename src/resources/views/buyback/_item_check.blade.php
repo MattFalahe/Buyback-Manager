@@ -76,14 +76,15 @@
                                 </td>
                                 <td class="text-right">{{ number_format($row['quoted']) }}</td>
                                 <td class="text-right">{{ number_format($row['held']) }}</td>
-                                <td class="text-right {{ $icOff ? 'text-warning' : 'text-muted' }}">{{ $row['difference'] === 0 ? '-' : $icSigned($row['difference']) }}</td>
-                                <td class="text-right {{ $icOff ? 'text-warning' : 'text-muted' }}">
+                                {{-- The colour sits on a span because the stylesheet sets every cell's own text colour. --}}
+                                <td class="text-right"><span class="{{ $icOff ? 'text-warning' : 'text-muted' }}">{{ $row['difference'] === 0 ? '-' : $icSigned($row['difference']) }}</span></td>
+                                <td class="text-right">
                                     @if($row['value_difference'] === null)
                                         <span class="text-muted">no price</span>
                                     @elseif(abs($row['value_difference']) < 0.005)
-                                        -
+                                        <span class="text-muted">-</span>
                                     @else
-                                        {{ $icSigned($row['value_difference'], 2) }} ISK
+                                        <span class="text-warning">{{ $icSigned($row['value_difference'], 2) }} ISK</span>
                                     @endif
                                 </td>
                             </tr>
@@ -100,7 +101,7 @@
                         </tr>
                         <tr>
                             <td colspan="4">Difference</td>
-                            <td class="text-right {{ abs($icValue) >= 0.01 ? 'text-warning' : '' }}">{{ abs($icValue) >= 0.01 ? $icSigned($icValue, 2) . ' ISK' : '-' }}</td>
+                            <td class="text-right"><span class="{{ abs($icValue) >= 0.01 ? 'text-warning' : '' }}">{{ abs($icValue) >= 0.01 ? $icSigned($icValue, 2) . ' ISK' : '-' }}</span></td>
                         </tr>
                     </tfoot>
                 </table>

@@ -762,9 +762,11 @@
 
                     <div class="info-box">
                         <i class="fas fa-search"></i>
+                        <div>
                         <strong>A contract's own page:</strong> press <strong>Details</strong> beside a contract's ID in the list, or click anywhere else on its row, to see the quote against the asked price, the items and m3, its review flags, who sold it and when. On that page, <strong>Details</strong> beside the appraisal key opens the appraisal it was quoted from: each line's market price and rate, member or public rates, when it was quoted, and the haul fee and total. An appraisal's lines are pruned after <em>Keep item detail</em> in Settings, and the window then says so; the contract keeps its own copy of the items.
                         <br><br>
                         When the contract in game does not hold what was quoted, <strong>Quote against the contract</strong> holds the two side by side: how many of each item were quoted, how many the contract holds, the difference, and what it is worth at the quote's own prices. An item the quote never priced shows with no price. The <strong>Items as quoted</strong> list below it is the quote, which the contract keeps as its payout record.
+                        </div>
                     </div>
 
                     <div class="info-box">
