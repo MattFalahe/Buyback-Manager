@@ -259,6 +259,7 @@ They cover the price chain (provider, fallback, cache and the Pricing problems a
 - **Email:** mattfalahe@gmail.com
 - **SeAT Discord:** https://discord.gg/azquy29nqs
 - **GitHub:** https://github.com/MattFalahe/Buyback-Manager
+- **Support my work:** I'm an EVE Online Partner. If you buy something in the [EVE Online store](https://store.eveonline.com/), enter my creator code `MATTFALAHE` at checkout. It costs you nothing extra and supports my plugins.
 
 ---
 
